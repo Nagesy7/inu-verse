@@ -456,7 +456,7 @@ body.short.landscape .launch.rboard{grid-template-columns:1fr 1.2fr}body.short .
 .cl-more{margin-left:auto;opacity:.7;font-size:9px}.cl[open] .cl-more{display:none}.cl-body{padding:4px 6px 6px;border-top:1px solid #2a3358}
 .cl-list{list-style:none;margin:0 0 4px;padding:0}.cl-list li{display:flex;gap:6px;padding:3px 0;border-bottom:1px dashed #2a3358;line-height:1.35}.cl-list li>b{min-width:58px;font:9px Silkscreen,monospace}
 .cl-list li.cl-pass>b{color:#7ed957}.cl-list li.cl-warn>b{color:#ffd84a}.cl-list li.cl-fail>b{color:#ff6b6b}.cl-list li.cl-unknown>b{color:#9aa3b8}
-body:has(#panel:not([hidden])) #crier-banner,body:has(#panel:not([hidden])) #mp-chip,body:has(#panel:not([hidden])) #mp-pop,body:has(#panel:not([hidden])) #land-chat{display:none!important}
+body:has(#panel:not([hidden])) #crier-banner,body:has(#panel:not([hidden])) #mp-chip,body:has(#panel:not([hidden])) #mp-pop,body:has(#panel:not([hidden])) #land-chat,body:has(#panel:not([hidden])) #qchat{display:none!important}
 .cl-t{font:9px Silkscreen,monospace;color:#f2cc68;margin-right:2px}
 .npc-rules,.npc-pups{text-align:left;margin:0 0 6px;padding-left:18px;font-size:11px;line-height:1.45}.npc-pups{list-style:none;padding-left:0}.npc-pups li{padding:3px 0;border-bottom:1px dashed #2a3358}
 /* Round 4: guestbook + phone-landscape build side panel */
@@ -960,17 +960,32 @@ body.ctrl-lock #stick,body.ctrl-lock #btn-a,body.ctrl-lock #btn-emo{opacity:.45}
  body.inworld #drawer .dr-card{width:min(360px,100%);height:100%;max-height:100%;border:3px solid #d4a640}
  body.inworld #mp-chat{left:var(--iv-ctrl-left,8px)!important;right:var(--iv-ctrl-right,8px)!important;width:auto!important;max-width:360px;transform:none!important;bottom:var(--iv-ctrl-bottom,8px)!important;margin-left:auto;margin-right:auto}
 }
-#land-chat{display:none}
+#land-chat,#qchat{display:none}
 @media (orientation:landscape) and (max-height:520px){
+ #title .title-card{display:grid;grid-template-columns:minmax(150px,34%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch;overflow:hidden}
+ body.short.landscape #title .title-left, #title .title-left{grid-column:1;grid-row:1/span 3;align-self:center;position:relative;overflow:hidden}
+ #title #preview{width:100%;max-width:100%;height:auto;max-height:42dvh}
+ body.short.landscape #title .title-card>#creator, #title #creator{grid-column:2;grid-row:1;overflow:auto;min-height:0;max-height:100%;margin:0}
+ body.short.landscape #title .title-card>.row, #title .title-card>.row{grid-column:2;grid-row:2}
+ body.short.landscape #title .title-card>.small, #title .title-card>.small{grid-column:2;grid-row:3;margin:0}
+ #title .title-card>.title-links{display:none}
+ body.short.landscape:not(.inworld) #inu-wallet{top:max(6px,env(safe-area-inset-top))!important;bottom:auto!important;left:auto!important;right:max(8px,env(safe-area-inset-right))!important;transform:none!important}
  body.inworld #hud{gap:4px!important;top:max(4px,env(safe-area-inset-top))!important;flex-wrap:nowrap!important;max-height:48px}
  body.inworld #bones-chip{padding:0 8px!important}
  body.inworld #bones-chip small{display:none!important}
  body.inworld #play-details,body.inworld #notice-toggle,body.inworld #npcwork-chip{padding:0 8px;font-size:11px;min-width:44px;min-height:44px;height:44px}
  body.inworld #mp-chip{top:max(4px,env(safe-area-inset-top))!important;min-width:44px;min-height:44px;height:44px}
- body.inworld #land-chat:not([hidden]){display:flex;align-items:center;justify-content:center;position:fixed;z-index:27;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:#d4a640;color:#141a2e;border:3px solid #141a2e;font:11px Silkscreen,monospace}
+ body.inworld #land-chat:not([hidden]),body.inworld #qchat:not([hidden]){display:flex;align-items:center;justify-content:center;position:fixed;z-index:27;bottom:max(8px,env(safe-area-inset-bottom));width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:#d4a640;color:#141a2e;border:3px solid #141a2e;font:11px Silkscreen,monospace}
+ body.inworld #land-chat:not([hidden]){left:calc(50% - 30px);transform:translateX(-50%)}
+ body.inworld #qchat:not([hidden]){left:calc(50% + 30px);transform:translateX(-50%)}
  body.inworld:not(.land-chat) #mp-chat{display:none!important}
  body.inworld.land-chat #mp-chat{display:block!important;left:var(--iv-chat-left,var(--iv-ctrl-left,8px))!important;right:var(--iv-chat-right,var(--iv-ctrl-right,8px))!important;width:auto!important;max-width:none!important;margin:0!important;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52px)!important}
- body.inworld.land-chat #land-chat{bottom:max(8px,env(safe-area-inset-bottom))}
+ body.inworld.land-chat #land-chat,body.inworld.land-chat #qchat{bottom:max(8px,env(safe-area-inset-bottom))}
+}
+@media (max-width:900px),(max-height:520px){
+ body.inworld #panel:not(:has(.cafe.dash)):not(:has(.rd-fight)){align-items:flex-end;padding:0}
+ body.inworld #panel:not(:has(.cafe.dash)):not(:has(.rd-fight)) .panel-card{width:min(720px,100%);max-height:60dvh;margin:0}
+ body.inworld #panel:not(:has(.cafe.dash)):not(:has(.rd-fight)) .close{width:44px;height:44px;min-width:44px;min-height:44px}
 }
 @media (orientation:portrait) and (max-width:520px){
  body.mm-on.hud-two.inworld #minimap-wrap{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 156px)!important;height:auto!important;width:max-content!important}

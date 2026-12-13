@@ -10,6 +10,7 @@ import { normalizeProfile } from './vendor/profile-schema.js';
 import { validHomeId } from './homeshare.js';
 import { fromWire, CP_KEYS } from './companions.js';
 import { fromPetWire, WIRE_KEY as PET_KEY } from './petlife.js';
+import { mountQuickChat, PHRASES } from './quickchat.js';
 
 const LS = (() => { try { return globalThis.localStorage || null; } catch { return null; } })();
 const lsGet = (k) => { try { return LS?.getItem(k) ?? null; } catch { return null; } }, lsSet = (k, v) => { try { LS?.setItem(k, v); } catch {} };
@@ -95,7 +96,9 @@ export function createMultiplayer({ getLocal, toast = () => {}, now = () => perf
     anchor(id) { return S.anchors.get(id) || null; },
     chat(text) { const c = cleanChat(text); if (!c.ok) { if (c.reason !== 'empty') toast(c.reason === 'Message blocked by the chat filter.' ? 'Message blocked' : c.reason, 'bad'); return false; }
       const t = now(); if (t - S.lastChatAt < 1 / MP.CHAT_RATE) { toast('Slow down: one message every 2 seconds.', 'bad'); return false; }
-      if (!send({ t: 'c', text: c.text })) { toast('Not connected: chat is offline right now.', 'bad'); return false; }
+      if (!send({ t: 'c', text: c.text })) {
+        if (PHRASES.includes(c.text)) { say('me', c.text, t, { force: true, life: 4.5 }); ui.log(S.me || 'You', c.text, true); return true; }
+        toast('Not connected: chat is offline right now.', 'bad'); return false; }
       S.lastChatAt = t; say('me', c.text, t, { force: true, life: 4.5 }); ui.log(S.me || 'You', c.text, true); return true; },
     toggleMute(name) { if (S.muted.has(name)) S.muted.delete(name); else S.muted.add(name); lsSet(K_MUTE, JSON.stringify([...S.muted].slice(-200))); ui.update(); return S.muted.has(name); },
     setOptOut(v) { S.optOut = !!v; lsSet(K_OFF, v ? '1' : '0'); if (v) drop('off'); else { S.status = 'offline'; S.retryAt = 0; } ui.update(); },
@@ -109,7 +112,7 @@ export function createMultiplayer({ getLocal, toast = () => {}, now = () => perf
 const CHAT_LOG = 40; // keep recent lines in the panel
 function makeUi(doc, S, h) {
   const nop = { show() {}, update() {}, log() {} }; if (!doc?.createElement) return nop;
-  let chip, pop, bar, land, logEl, input, built = false;
+  let chip, pop, bar, land, quick, logEl, input, built = false;
   const log = []; // {name, text, me, t}
   const css = `#mp-chip{position:fixed;z-index:20;top:calc(max(8px,env(safe-area-inset-top)) + 10px);right:calc(max(8px,env(safe-area-inset-right)) + 58px);pointer-events:auto;cursor:pointer;font:inherit;font-size:10px;gap:4px;min-height:28px}body:not(.inworld) #mp-chip,body.drawer-open #mp-chip,body.photo #mp-chip,body:not(.inworld) #mp-chat,body.drawer-open #mp-chat,body.photo #mp-chat,body.menu-open #mp-chat,body.modal-open #mp-chat{display:none}#mp-chip[hidden],#mp-chat[hidden]{display:none}@media (max-width:600px){#mp-chip{top:calc(max(8px,env(safe-area-inset-top)) + 58px);right:max(8px,env(safe-area-inset-right))}#mp-pop{top:calc(max(8px,env(safe-area-inset-top)) + 96px)}}#mp-chip i{display:inline-block;width:6px;height:6px;background:#7a7a7a;box-shadow:0 0 0 1px #141a2e}#mp-chip.on i{background:#6fe07a}#mp-chip.wait i{background:#f2cc68}
 #mp-pop{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 58px);right:max(8px,env(safe-area-inset-right));z-index:30;width:min(300px,92vw);background:#141a2e;border:3px solid #d4a640;box-shadow:0 0 0 2px #0c1022;color:#fff6e0;font:10px Silkscreen,monospace;padding:8px;pointer-events:auto}
@@ -141,6 +144,7 @@ function makeUi(doc, S, h) {
     land = doc.createElement('button'); land.id = 'land-chat'; land.type = 'button'; land.hidden = true; land.textContent = 'Chat'; land.setAttribute('aria-label', 'Chat'); land.title = 'Show chat';
     land.onclick = (e) => { e.stopPropagation(); const on = doc.body.classList.toggle('land-chat'); land.setAttribute('aria-expanded', String(on)); if (!on) blurChat(); };
     doc.body.appendChild(land);
+    quick = mountQuickChat(doc, { say: (t) => h.say(t) });
     bar = doc.createElement('div'); bar.id = 'mp-chat'; bar.hidden = true; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Text chat');
     bar.innerHTML = `<div class="mp-log" id="mp-log" aria-live="polite"></div><div class="mp-row"><input id="mp-say" maxlength="${MP.CHAT_MAX}" placeholder="Chat with pups… (Enter or /)" autocomplete="off" enterkeyhint="send" aria-label="Chat message"><button id="mp-send" type="button">Send</button></div>`;
     doc.body.appendChild(bar);
@@ -173,4 +177,4 @@ function makeUi(doc, S, h) {
     pop.querySelector('#mp-status').textContent = S.optOut ? 'Multiplayer off (solo)' : on ? `${S.room === 'city' ? 'City' : S.roomName || S.room}${S.inst > 1 ? ' · instance ' + S.inst : ''} · ${n} here` : S.status === 'connecting' ? 'Connecting…' : 'Offline: playing solo';
     pop.querySelector('#mp-opt').textContent = S.optOut ? 'Turn multiplayer on' : 'Play solo (hide others)';
     const ps = [...S.remotes.values()]; pop.querySelector('#mp-list').innerHTML = (on ? `<li><span>${esc(S.me || 'You')} <small>(you)</small></span></li>` : '') + ps.slice(0, 60).map((r) => `<li><span>${esc(r.name)}${r.w ? ` <small>${esc(r.w)}</small>` : ''}</span><span>${r.h && h.visit ? `<button data-visit="${esc(r.h)}" data-vname="${esc(r.name)}" title="Visit ${esc(r.name)}'s home and sign the guestbook">Visit home</button> <button data-visit="${esc(r.h)}" data-vname="${esc(r.name)}" data-vkind="shop" title="See how ${esc(r.name)} arranged their shop">Visit shop</button> ` : ''}${r.w && h.trade ? `<button data-trade="${esc(r.w)}" data-tname="${esc(r.name)}" title="Offer ${esc(r.name)} an item-for-item trade">Trade</button> ` : ''}${h.follow ? `<button data-follow="${esc(r.name)}" title="Follow ${esc(r.name)} (Friends list)">${h.following(r.name) ? '★ Following' : 'Follow'}</button>` : ''}<button data-mute="${esc(r.name)}">${S.muted.has(r.name) ? 'Unmute' : 'Mute'}</button></span></li>`).join(''); }
-  return { show(v) { if (v) build(); if (chip) chip.hidden = !v; if (bar) bar.hidden = !v; if (land) land.hidden = !v; }, update, log: pushLog }; }
+  return { show(v) { if (v) build(); if (chip) chip.hidden = !v; if (bar) bar.hidden = !v; if (land) land.hidden = !v; quick?.show(!!v); }, update, log: pushLog }; }
