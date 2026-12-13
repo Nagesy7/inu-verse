@@ -10,14 +10,21 @@ const inV = (x, y, v, m = 80) => !v || (x > v.x0 - m && x < v.x1 + m && y > v.y0
 
 // depth-sorted props: the board (3 paper notes, ticked when done) and today's lost item (until found)
 export function props(view, time, { list = [], Qs = null, lost = null, rm = false } = {}) { const out = [], bx = BOARD.x * TILE + 16, by = BOARD.y * TILE + 30;
-  if (inV(bx, by, view)) out.push({ y: by, d: (c) => drawBoard(c, bx, by, list.map((q) => !!Qs && Q.isDone(Qs, q))) });
+  if (inV(bx, by, view)) out.push({ y: by, d: (c) => drawBoard(c, bx, by, boardNotes(list, Qs)) });
   if (lost && inV(lost.x, lost.y, view)) out.push({ y: lost.y, d: (c) => drawLost(c, lost.x, lost.y, time, rm) });
   return out; }
-function drawBoard(c, x, y, done) { R(c, x - 22, y - 4, 44, 4, '#0003'); R(c, x - 20, y - 46, 4, 46, '#4e2e18'); R(c, x + 16, y - 46, 4, 46, '#4e2e18');
-  R(c, x - 24, y - 50, 48, 30, '#7a4a26'); R(c, x - 22, y - 48, 44, 26, '#a8743e'); R(c, x - 26, y - 54, 52, 6, '#4e2e18'); R(c, x - 24, y - 53, 48, 2, '#f2cc68');
-  for (let i = 0; i < 3; i++) { const px = x - 19 + i * 14, py = y - 45 + (i % 2) * 2; R(c, px, py, 11, 14, done[i] ? '#cfe8c0' : '#fff3d6'); R(c, px + 4, py - 1, 3, 2, '#d94a4a');
-    for (let k = 0; k < 3; k++) R(c, px + 2, py + 4 + k * 3, 7, 1, '#8a7a5a'); if (done[i]) { R(c, px + 3, py + 9, 2, 2, '#2f8a3a'); R(c, px + 5, py + 7, 4, 2, '#2f8a3a'); } }
-  R(c, x - 14, y - 18, 28, 7, '#121a36'); c.fillStyle = '#f2cc68'; c.font = '6px Silkscreen, monospace'; c.textAlign = 'center'; c.fillText('QUESTS', x, y - 12.5); c.textAlign = 'left'; }
+export function boardNotes(list, Qs) {
+  const notes = (list || []).slice(0, 3).map((q) => ({ done: !!Qs && Q.isDone(Qs, q), label: shortOf(q, Qs).slice(0, 12) }));
+  while (notes.length < 3) notes.push({ done: false, label: '' });
+  return notes;
+}
+function drawBoard(c, x, y, notes) { R(c, x - 46, y - 4, 92, 4, '#0003'); R(c, x - 40, y - 72, 4, 72, '#4e2e18'); R(c, x + 36, y - 72, 4, 72, '#4e2e18');
+  R(c, x - 46, y - 78, 92, 62, '#7a4a26'); R(c, x - 44, y - 76, 88, 58, '#a8743e'); R(c, x - 48, y - 82, 96, 6, '#4e2e18'); R(c, x - 46, y - 81, 92, 2, '#f2cc68');
+  c.font = '6px Silkscreen, monospace'; c.textAlign = 'center'; c.fillStyle = '#f2cc68'; c.fillText('TOWN BOARD', x, y - 68);
+  for (let i = 0; i < 3; i++) { const n = notes[i] || { done: false, label: '' }, py = y - 58 + i * 14;
+    R(c, x - 40, py, 80, 12, n.done ? '#cfe8c0' : '#fff3d6'); R(c, x - 38, py, 3, 3, '#d94a4a');
+    c.fillStyle = '#141a2e'; c.fillText((n.done ? 'OK ' : '') + (n.label || '----'), x + 2, py + 9); }
+  c.textAlign = 'left'; }
 function drawLost(c, x, y, time, rm) { const b = rm ? 0 : Math.sin(time * 3) * 1.5; R(c, x - 6, y - 1, 12, 3, '#0003');
   R(c, x - 5, y - 10 + b, 10, 9, '#e2463c'); R(c, x - 4, y - 11 + b, 8, 11, '#e2463c'); R(c, x - 3, y - 9 + b, 3, 3, '#fff8'); R(c, x - 5, y - 6 + b, 10, 1, '#fff3d6');
   if (!rm) { const a = (time * 2) % 1; c.globalAlpha = 1 - a; R(c, x + 6, y - 18 - a * 6, 2, 2, '#f2cc68'); R(c, x - 9, y - 14 - a * 4, 2, 2, '#f2cc68'); c.globalAlpha = 1; } }

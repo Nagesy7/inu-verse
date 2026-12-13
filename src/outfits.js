@@ -63,6 +63,9 @@ export const OUTFITS = {
   ob_apron_pin:     { slot: 'neck', name: 'Café Apron Pin', price: 0, quest: true, bonesBonus: 2, look: { kind: 'pin', c: '#f4efe6', d: '#c8282e' } },
   ob_scout_bandana: { slot: 'neck', name: 'Verse Scout Bandana', price: 0, quest: true, bonesBonus: 3, look: { kind: 'scarf', c: '#2a9a5a', d: '#1a6a3a', accent: '#e3b341' } },
   ob_verse_pin:     { slot: 'neck', name: 'Verse Graduate Pin', price: 0, quest: true, bonesBonus: 5, look: { kind: 'pin', c: '#e3b341', d: '#9c7424' } },
+  // Login-streak looks: free, cosmetic, never sold. A missed day does not take them back.
+  streak_week_scarf: { slot: 'neck', name: 'Week Pup Scarf', price: 0, quest: true, look: { kind: 'scarf', c: '#c47a3a', d: '#8a4e22', accent: '#f2cc68' } },
+  streak_month_cap:  { slot: 'hat', name: 'Month Pup Cap', price: 0, quest: true, look: { kind: 'cap', c: '#d4a640', d: '#8f6a22', band: '#fff6e0' } },
 };
 
 const fail = (reason) => ({ ok: false, reason });
