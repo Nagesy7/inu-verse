@@ -1,5 +1,6 @@
 // Inu Verse realtime: Cloudflare Worker + SQLite-backed Durable Objects (Workers Free plan compatible).
 //   GET /            -> health JSON
+//   GET /count       -> { ok, online, rooms, at }: players connected right now across EVERY room instance (counts only; cached 10 s)
 //   GET /ws?room=city (WebSocket upgrade) -> joins "city#1" (cap ROOM_CAP), overflow to "city#2", ... up to MAX_INSTANCES
 // One Durable Object per room instance. It uses the WebSocket Hibernation API (no timers, no setInterval), so an idle room
 // costs no duration; per-player state (name, look, last position, rate-limit buckets) lives in the socket attachment and
@@ -12,9 +13,26 @@ const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { stat
 export function originAllowed(origin, list) { if (!origin) return false; const pats = String(list || '').split(',').map((s) => s.trim()).filter(Boolean);
   return pats.some((p) => p === '*' || p === origin || (p.endsWith(':*') && origin.startsWith(p.slice(0, -1)) && /^\d+$/.test(origin.slice(p.length - 1)))); }
 
+// ---- public "players online" count (counts only: no names, ids, wallets or IPs) ----
+// Rooms are created on demand (city, shop interiors, ...), so a global count needs a registry: every Room object reports its joined
+// player count to one well-known registry object ("__registry__": ROOM_RE rooms can't start with "_", so players can never reach it).
+// /count asks each room that reported players for its live number (self-healing), so a missed report can't leave a stale count.
+const REGISTRY = '__registry__';
+const COUNT_ORIGINS = ['https://kibbleinu.com', 'https://www.kibbleinu.com', 'https://kibble-pay.vercel.app', 'https://inu-verse-tawny.vercel.app'];
+const countCors = (origin) => (COUNT_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '') ? { 'access-control-allow-origin': origin, vary: 'Origin' } : { vary: 'Origin' });
+const countJson = (o, origin, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=10', ...countCors(origin) } });
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/count') { const origin = req.headers.get('origin') || '';
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...countCors(origin), 'access-control-allow-methods': 'GET,OPTIONS', 'access-control-max-age': '600' } });
+      if (req.method !== 'GET') return countJson({ error: 'GET only' }, origin, 405);
+      const cache = globalThis.caches?.default, ck = new Request('https://count.inu-verse.internal/v1'); let body = null;
+      try { const hit = cache && await cache.match(ck); if (hit) body = await hit.json(); } catch {}
+      if (!body) { try { const r = await env.ROOM.get(env.ROOM.idFromName(REGISTRY)).fetch('https://registry.internal/count'); body = await r.json();
+          if (cache && body?.ok) { const put = cache.put(ck, new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=10' } })); ctx?.waitUntil ? ctx.waitUntil(put) : await put; } } catch { return countJson({ ok: false, error: 'count unavailable' }, origin, 503); } }
+      return countJson(body, origin); }
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, service: 'inu-verse-realtime', cap: Number(env.ROOM_CAP) || MP.ROOM_CAP });
     if (url.pathname !== '/ws') return json({ error: 'not found' }, 404);
     if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ error: 'expected websocket' }, 426);
@@ -36,8 +54,28 @@ export class Room {
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); } catch {} } // keepalive without waking the object
   get cap() { return Number(this.env.ROOM_CAP) || MP.ROOM_CAP; }
   live() { return this.ctx.getWebSockets().filter((w) => w.readyState === 1); }
+  joinedCount() { let n = 0; for (const w of this.ctx.getWebSockets()) { if (w.readyState !== 1) continue; try { if (w.deserializeAttachment()?.joined) n++; } catch {} } return n; }
+  // tell the registry how many joined players this room instance has now (fire and forget; /count re-checks live numbers)
+  report(room, inst) { try { const reg = this.env.ROOM.get(this.env.ROOM.idFromName(REGISTRY));
+      this.ctx.waitUntil(reg.fetch(`https://registry.internal/set?k=${encodeURIComponent(`${room}#${inst}`)}&n=${this.joinedCount()}&t=${Date.now()}`).then((r) => r.arrayBuffer()).catch(() => {})); } catch {} }
+  // registry side (only the "__registry__" object is ever called on these paths)
+  async regMap() { if (!this.reg) this.reg = new Map(Object.entries((await this.ctx.storage.get('reg')) || {})); return this.reg; }
+  async regFetch(url) {
+    const reg = await this.regMap(), save = () => this.ctx.storage.put('reg', Object.fromEntries(reg));
+    if (url.pathname === '/set') { const k = url.searchParams.get('k') || '', n = Math.max(0, Math.min(1000, Number(url.searchParams.get('n')) | 0)), t = Number(url.searchParams.get('t')) || Date.now();
+      if (!/^[a-z0-9][a-z0-9:_-]{0,31}#\d{1,2}$/.test(k)) return new Response('bad', { status: 400 });
+      const cur = reg.get(k); if (!cur || t >= cur.t) { reg.set(k, { n, t }); await save(); } return new Response('ok'); }
+    // /count: re-ask every instance that has (or recently had) players for its live number
+    const now = Date.now(); let online = 0, rooms = 0;
+    await Promise.all([...reg.entries()].map(async ([k, v]) => { let n = v.n;
+      if (v.n > 0 || now - v.t < 60_000) { try { const r = await this.env.ROOM.get(this.env.ROOM.idFromName(k)).fetch('https://room.internal/n'); n = Number((await r.json()).n) || 0; } catch {} }
+      if (n !== v.n) reg.set(k, { n, t: now }); if (n <= 0 && now - v.t > 60_000) reg.delete(k); if (n > 0) { online += n; rooms++; } }));
+    await save(); return new Response(JSON.stringify({ ok: true, online, rooms, at: now }), { headers: { 'content-type': 'application/json' } });
+  }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/n') return new Response(JSON.stringify({ n: this.joinedCount() }), { headers: { 'content-type': 'application/json' } });
+    if (url.pathname === '/set' || url.pathname === '/count') return this.regFetch(url);
     if (this.live().length >= this.cap) return new Response('full', { status: 429 });
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
@@ -68,7 +106,7 @@ export class Room {
       const guest = typeof m.guest === 'string' && /^Pup\d{4}$/.test(m.guest) ? m.guest : 'Pup' + (1000 + Math.floor(Math.random() * 9000));
       a.name = wallet ? cleanName(m.name, a.w) : guest; a.look = stripKennel(cleanLook(m.look)); a.s = cleanState(m.s) || null; a.h = validHomeId(m.h) ? m.h : null; a.joined = true; this.save(ws, a);
       const players = this.peers(ws).map(([, p]) => this.pub(p));
-      ws.send(JSON.stringify({ t: 'w', id: a.id, name: a.name, room: a.room, inst: a.inst, cap: this.cap, players }));
+      ws.send(JSON.stringify({ t: 'w', id: a.id, name: a.name, room: a.room, inst: a.inst, cap: this.cap, players })); this.report(a.room, a.inst);
       this.cast({ t: 'j', p: this.pub(a) }, ws); return this.refreshKennel(ws); }
     if (!a.joined) return strike();
     if (m.t === 's') { if (raw.length > MP.MAX_STATE || !take(a.b.s, now, MP.STATE_RATE, MP.STATE_BURST)) return; // too fast / too big: dropped
@@ -81,6 +119,6 @@ export class Room {
     if (m.t === 'l') { if (!take(a.b.l, now, MP.LOOK_RATE, MP.LOOK_BURST)) { this.save(ws, a); return; } a.look = stripKennel(cleanLook(m.look)); this.save(ws, a); this.cast({ t: 'l', id: a.id, look: a.look }, ws); return this.refreshKennel(ws); }
     return strike();
   }
-  async webSocketClose(ws, code) { const a = ws.deserializeAttachment(); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} if (a?.joined) this.cast({ t: 'q', id: a.id }, ws); }
-  async webSocketError(ws) { const a = ws.deserializeAttachment(); if (a?.joined) this.cast({ t: 'q', id: a.id }, ws); }
+  async webSocketClose(ws, code) { const a = ws.deserializeAttachment(); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} if (a?.joined) { this.cast({ t: 'q', id: a.id }, ws); this.report(a.room, a.inst); } }
+  async webSocketError(ws) { const a = ws.deserializeAttachment(); if (a?.joined) { this.cast({ t: 'q', id: a.id }, ws); this.report(a.room, a.inst); } }
 }

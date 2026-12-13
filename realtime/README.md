@@ -26,6 +26,9 @@ wallet addresses/keys and seed-phrase-like word lists refused), names cleaned, n
 Identity: a kibble-pay session token (optional) is verified read-only against kibble-pay; verified players show their chosen
 name + short address, everyone else is a guest `Pup1234`.
 
+## Public players-online count
+`GET /count` (CORS: kibbleinu.com, kibble-pay, inu-verse) returns counts only: `{ok, online, rooms, at}`. `online` = joined players across every room instance right now. Every Room object reports its joined count to one registry object (`__registry__`) on join/leave; `/count` re-asks each active room for its live number, so a missed report self-heals. Cached 10 s per colo (Cache API). The kibbleinu.com hub reads it through kibble-pay `/api/verse-stats`.
+
 ## Local
 ```
 npm install

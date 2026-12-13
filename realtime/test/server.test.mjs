@@ -83,3 +83,15 @@ test('server: Round 4 shared home id rides the player entry (hello + {t:h} updat
   B.ws.send(JSON.stringify({ t: 'h', h: 'h000000000002' })); await sleep(200); assert.deepEqual(of(A, 'h').at(-1), { t: 'h', id: B.welcome.id, h: 'h000000000002' });
   B.ws.send(JSON.stringify({ t: 'h', h: '<script>' })); await sleep(200); assert.equal(of(A, 'h').at(-1).h, null);
   A.ws.close(); B.ws.close(); await sleep(200); });
+
+test('server: /count totals joined players across every room, counts only, CORS for kibbleinu.com', { skip: !URL0 }, async () => {
+  const http = URL0.replace(/^ws/, 'http'), get = async () => (await fetch(http + '/count', { headers: { origin: 'https://kibbleinu.com' } }));
+  const base = (await (await get()).json()).online;
+  const A = await client(room('n1')), B = await client(room('n2')), C = await client(room('n2')); await sleep(400);
+  // cached for ~10 s per colo: wait it out, or accept a fresh object when run first
+  await sleep(10500); const res = await get(); const j = await res.json();
+  assert.equal(res.headers.get('access-control-allow-origin'), 'https://kibbleinu.com'); assert.equal(j.ok, true);
+  assert.equal(j.online - base, 3, 'three joined players in two rooms'); assert.deepEqual(Object.keys(j).sort(), ['at', 'ok', 'online', 'rooms']);
+  const evil = await fetch(http + '/count', { headers: { origin: 'https://evil.example' } }); assert.equal(evil.headers.get('access-control-allow-origin'), null);
+  A.ws.close(); B.ws.close(); C.ws.close(); await sleep(500); await sleep(10500);
+  assert.equal((await (await get()).json()).online, base, 'back to baseline after everyone left'); });
