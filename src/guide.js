@@ -1,6 +1,7 @@
 // Onboarding tour + wayfinding: pure logic (no DOM). Places registry, tour trigger rules, tour steps, guide paths.
 import { TILE, MAP_W, MAP_H, BUILDINGS, MALL_BUILDINGS, ARCADE, GAME_DOORS, BANK, LEADERS, STATUE, CHAPEL, BARN, MARKET, CRAFT, POND, PEN, CLUBHOUSE, PLOTS, NPC_HOMES, FIELDS, SQUARE, interactables, isSolid, findPath } from './world.js';
 import { AD_SLOTS } from './coinads.js';
+import { openDistrictNames } from './districts.js';
 
 // ---------- tour trigger ----------
 export const TOUR_KEY = 'inuverse.tour.v1';      // per device/browser
@@ -77,7 +78,7 @@ export const TOUR = [
   { place: 'bank', featured: true, title: '★ Kibble Bank', text: 'Your wallet at a glance: $KIBBLE balance, items you own across every Inu game, purchase history and the public prize-pool and burn boards. No deposits, lending or yield.' },
   { place: 'mall', title: 'Kibble Mall', text: 'Luxury outfits, jewels, cars and furniture. Prices are in $KIBBLE (live: you pay in Phantom); everyday stuff costs bones you earn by playing.' },
   { place: 'arcade', title: 'Inu Arcade', text: 'Four retro games. Sign in and your best scores count toward the weekly prize pools.' },
-  { place: 'shuttle', title: 'Arcade Districts', text: 'Just east of the Arcade hall, the gate opens onto a long street of cabinet storefronts: Arcade Row, The Arena, FUD Field, Stadium, Parkour Park and Race Park. Walk into an open door to play; kiosks and this shuttle stop fast-travel between districts. Just for fun: no Bones or $KIBBLE change hands.' },
+  { place: 'shuttle', title: 'Arcade Districts', text: `Just east of the Arcade hall: ${openDistrictNames().join(', ')}. Walk into an open door to play. Kiosks fast-travel between those districts. Just for fun: no Bones or $KIBBLE change hands.` },
   { place: 'rescue', title: 'Rescue Station', text: 'Opens Inu Rescue: climb the girders and save pups from the grumpy cat. Your wallet comes along.' },
   { place: 'quest', title: 'Trainer Gate', text: 'Opens Inu Quest, the Shiba creature-collecting RPG. Beat the gym to complete a weekly quest step.' },
   { place: 'quests', title: 'Quest Board (more games)', text: 'The weekly quest chain links every Inu game: Meme Brawl, Ribbit Nugs, Arcade, Rescue and Quest. Finish the chain for a free outfit.' },

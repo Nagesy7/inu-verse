@@ -89,7 +89,12 @@ test('polish: districts are on the town map, in Places (Games) and in the tour r
   assert.ok(sh && sh.group === 'Games' && /Arcade Districts/.test(sh.name)); assert.equal(GD.searchPlaces(P, 'race park')[0].id, 'shuttle'); assert.ok(GD.searchPlaces(P, 'shiba scuffle').some((p) => p.id === 'shuttle'));
   assert.ok(GD.guidePath(sh.tx * 32 - 6 * 32, sh.ty * 32, sh) || GD.guidePath((sh.tx + 0.5) * 32, (sh.ty + 1.5) * 32, sh), 'guide can path to the districts stop');
   const i = GD.TOUR.findIndex((t) => t.place === 'shuttle'); assert.ok(i > 0 && GD.TOUR[i - 1].place === 'arcade'); assert.ok(GD.stepPlace({ plots: {} }, GD.TOUR[i]));
-  for (const d of D.DISTRICTS) assert.ok(GD.TOUR[i].text.includes(d.name), d.name); assert.match(GD.TOUR[i].text, /no Bones or \$KIBBLE/);
+  for (const name of D.openDistrictNames()) assert.ok(GD.TOUR[i].text.includes(name), name);
+  for (const closed of ['Parkour Park', 'Race Park']) assert.ok(!GD.TOUR[i].text.includes(closed), closed);
+  const learn = (await import('../src/onboard.js')).PLACE_QUESTS.find((q) => q.place === 'shuttle').learn;
+  for (const name of D.openDistrictNames()) assert.ok(learn.includes(name), name);
+  for (const closed of ['Parkour Park', 'Race Park']) assert.ok(!learn.includes(closed), closed);
+  assert.match(GD.TOUR[i].text, /no Bones or \$KIBBLE/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.match(main, /drawDistrictsMark\(b, s\)/); assert.match(main, /DIS\.HUB_GATE/);
 });
 test('polish: every storefront title sits below the top bar at zoom 2 on both phone sizes, above its door', async () => {
