@@ -3,6 +3,8 @@
 // damage, score or prizes). Scores are skill only: kibble-pay re-plays your inputs with the shared sim (src/bossraid.js)
 // and ignores any claimed score. No bets, no raffles, no chance. Contract: /workspace/inu-shared/boss-raids.md.
 import * as B from './bossraid.js';
+import { countdownLabel } from './raidnight.js';
+import { grantRaidClear } from './raidreward.js';
 export const KP = 'https://kibble-pay.vercel.app';
 export const SCORE_PAGE = KP + '/inu-score';
 const LS_REPLAYS = 'inu.raid.replays.v1', LS_JOINED = 'inu.raid.joined.v1';
@@ -62,6 +64,7 @@ export function rulesHtml() {
   <li>The boss follows a fixed script that is the same for everyone. Nothing is random.</li>
   <li>Your score is re-played on the server from your inputs; the game never sends a score. Clear bonus = time left + hearts left.</li>
   <li>No bets, no raffles, no paid entry. Kennel tiers and cosmetics never change damage or score.</li>
+  <li>A clear puts the Raid Night Band in your wardrobe. Cosmetic only. No Bones. Saturday evening in Sydney is Raid Night.</li>
   <li>Raid results add to your lifetime <a href="${SCORE_PAGE}" target="_blank" rel="noopener">One Inu Score</a>.</li></ul>`;
 }
 function boardHtml(info) { const b = info?.event?.board || [];
@@ -103,6 +106,7 @@ export function mountRaid(ctx) {
     if (run.raid.s.over) return finish(); raf = requestAnimationFrame(loop); }
   async function finish() { const run = S.run; S.run = null; stop(); const sim = B.simulate(run.boss, run.inputs); S.last = { ...sim };
     keepReplay({ v: B.RAID_VERSION, boss: run.boss, eventId: run.eventId, inputs: run.inputs, score: sim.score, cleared: sim.cleared, at: Date.now() });
+    if (sim.ok && sim.cleared && ctx.state) { const id = grantRaidClear(ctx.state(), true); if (id) { ctx.toast?.('Clear reward: Raid Night Band. Cosmetic only. No Bones.', 'good'); ctx.persist?.(); } }
     if (run.ticket) { S.last.server = 'checking on the server…'; draw(); try { const r = await ctx.api.submit(run.ticket, run.inputs); S.last.server = r.ok ? (r.best ? 'new best this hour, posted ✓' : `posted ✓ (your best this hour: ${r.eventBest})`) : 'not posted: ' + (r.reason || r.error || 'server busy');
         if (r.inuScore != null) S.inu = r.inuScore; refresh(); } catch { S.last.server = 'not posted: offline'; } }
     else S.last.server = 'sign in to post to the board';
@@ -131,5 +135,6 @@ export function gateProps(spot, t, TILE = 32, now = Date.now()) { if (!spot) ret
     R(c, x - 2, top - 2, w + 4, 72, INK); R(c, x, top, 12, 68, '#8a8296'); R(c, x + w - 12, top, 12, 68, '#8a8296'); R(c, x, top, w, 14, '#5e5870'); R(c, x, top, w, 2, '#b4acc0');
     R(c, x + 12, top + 14, w - 24, 54, '#1a0f24'); const p = 0.5 + 0.5 * Math.sin(t * 3); c.fillStyle = `rgba(216,74,84,${0.25 + 0.35 * p})`; c.fillRect(x + 14, top + 16, w - 28, 50);
     R(c, x + w / 2 - 10, top + 30, 20, 16, boss.color); R(c, x + w / 2 - 6, top + 34, 4, 4, boss.accent); R(c, x + w / 2 + 2, top + 34, 4, 4, boss.accent);
-    c.font = '6px Silkscreen, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD_L; c.fillText('BOSS RAID', x + w / 2, top + 8);
-    R(c, x + 14, top + 52, w - 28, 10, INK); c.fillStyle = CREAM; c.font = '5px Silkscreen, monospace'; c.fillText(boss.name.toUpperCase(), x + w / 2, top + 57); } }]; }
+    c.font = '6px Silkscreen, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD_L; c.fillText('TOWN EVENT', x + w / 2, top + 8);
+    R(c, x + 14, top + 52, w - 28, 10, INK); c.fillStyle = CREAM; c.font = '5px Silkscreen, monospace'; c.fillText(boss.name.toUpperCase(), x + w / 2, top + 57);
+    R(c, x - 8, base + 2, w + 16, 12, INK); c.fillStyle = GOLD_L; c.font = '5px Silkscreen, monospace'; c.fillText(countdownLabel(now), x + w / 2, base + 8); } }]; }

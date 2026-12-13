@@ -67,6 +67,7 @@ export const OUTFITS = {
   // Login-streak looks: free, cosmetic, never sold. A missed day does not take them back.
   streak_week_scarf: { slot: 'neck', name: 'Week Pup Scarf', price: 0, quest: true, look: { kind: 'scarf', c: '#c47a3a', d: '#8a4e22', accent: '#f2cc68' } },
   streak_month_cap:  { slot: 'hat', name: 'Month Pup Cap', price: 0, quest: true, look: { kind: 'cap', c: '#d4a640', d: '#8f6a22', band: '#fff6e0' } },
+  raid_night_band: { slot: 'neck', name: 'Raid Night Band', price: 0, quest: true, look: { kind: 'scarf', c: '#5e5870', d: '#2a2438', accent: '#d84a54' } },
 };
 
 const fail = (reason) => ({ ok: false, reason });

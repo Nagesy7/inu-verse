@@ -1410,7 +1410,7 @@ function openPanel(kind, opts = {}) {
       const cb = body.querySelector('#kn-show'); if (cb) cb.onchange = () => { KEN.show = cb.checked; KN.setShowMine(cb.checked); toast(cb.checked ? 'Kennel look on' : 'Kennel look hidden', 'good'); }; };
     draw(); refreshKennel(true).then(draw); return; }
   if (kind === 'npcrules') { body.innerHTML = NV.rulesHtml(MWd.voices()); return; }
-  if (kind === 'raid') { RD.mountRaid({ body, api: RAPI, kp: K.kp, toast, isOpen: () => panel?.kind === 'raid', getEntry: () => RAID.entry, setEntry: (e) => { RAID.entry = e; } }); return; }
+  if (kind === 'raid') { RD.mountRaid({ body, api: RAPI, kp: K.kp, toast, state: () => state, persist: () => persist(), isOpen: () => panel?.kind === 'raid', getEntry: () => RAID.entry, setEntry: (e) => { RAID.entry = e; } }); return; }
   if (kind === 'fly5') return renderFly5({ ...farmCtx(), kp: DEMO ? null : K.kp, tab: opts.tab, day: gameDay(), week: Math.floor(gameDay() / 7), month: Math.floor(gameDay() / 28), nowH: state.clockSec / (DAY_LEN / 24), open: (t) => openPanel('fly5', { tab: t }) });
   if (kind === 'matchmaker') return renderMatchmaker({ ...farmCtx(), tab: opts.tab, weekFrac: ((state.clockSec / DAY_LEN) % WEEK_DAYS) / WEEK_DAYS, open: (t) => openPanel('matchmaker', { tab: t }), startDuo: (partner, jobId) => { if (!partner) return toast('No partner', 'bad'); closePanel(); playDuo(jobId, partner); } });
   if (kind === 'city') return renderCity({ ...farmCtx(), tab: opts.tab, nowH: state.clockSec / (DAY_LEN / 24), dayFrac: (state.clockSec % DAY_LEN) / DAY_LEN, trend, presOn: pres.on && pres.stage === 'visit', presKey: 'visit' + pres.n, open: (t) => openPanel('city', { tab: t }) });

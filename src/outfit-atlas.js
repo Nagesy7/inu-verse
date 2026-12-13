@@ -10,3 +10,5 @@ const aliasOutfit = (id, from) => {
 };
 aliasOutfit('streak_week_scarf', 'pres_scarf');
 aliasOutfit('streak_month_cap', 'pres_cap');
+
+aliasOutfit('raid_night_band', 'pres_scarf');
