@@ -1,6 +1,6 @@
 // Procedural seasonal hats painted onto the layered Shiba canvas (no new atlas art needed). The anchor (crown of the
 // head between the ears) is found from the sprite's own alpha, so every coat/view/frame lines up. Original pixel art.
-export const HAT_KINDS = ['santa', 'antlers', 'witch', 'party', 'lucky', 'bunny', 'flowers', 'sunhat'];
+export const HAT_KINDS = ['santa', 'antlers', 'witch', 'party', 'lucky', 'bunny', 'flowers', 'sunhat', 'holly'];
 
 /** crown anchor from an RGBA buffer: { cx, y, hw, top } in canvas px, or null. Head = widest opaque run in the top third
  * of the sprite; crown = first row (below the ear tips) where a run reaches ~55% of that width. */
@@ -36,6 +36,7 @@ export function paintHat(c, look, a, view = 'front') {
   else if (k === 'flowers') { const cols = look.cols || ['#ff8ab8', '#ffd84a', '#ffffff', '#c88aff', '#ff6a5a']; const n = side ? 4 : 6; R(cx - hw, y - u * 0.8, hw * 2, u, '#3f8a3a');
     for (let i = 0; i < n; i++) { const t = n === 1 ? 0.5 : i / (n - 1), fx = cx - hw * 0.95 + t * hw * 1.9, fy = y - u - Math.sin(Math.PI * t) * u * 1.2; R(fx - u * 1.2, fy - u * 1.2, u * 2.4, u * 2.4, INK); R(fx - u, fy - u * 0.5, u * 2, u, cols[i % cols.length]); R(fx - u * 0.5, fy - u, u, u * 2, cols[i % cols.length]); R(fx - u * 0.35, fy - u * 0.35, u * 0.7, u * 0.7, '#ffe14a'); } }
   else if (k === 'sunhat') { R(cx - hw * 1.6, y - u * 1.1, hw * 3.2, u * 1.8, INK); R(cx - hw * 1.55, y - u * 0.9, hw * 3.1, u * 1.3, look.c || '#e8c878'); R(cx - hw * 0.8, y - hw * 0.8, hw * 1.6, hw * 0.8, INK); R(cx - hw * 0.75, y - hw * 0.75, hw * 1.5, hw * 0.75 - u * 0.4, look.c || '#e8c878'); R(cx - hw * 0.75, y - u * 2.4, hw * 1.5, u * 1.2, look.band || '#2a9ad8'); R(cx - hw * 0.75, y - hw * 0.75, hw * 0.5, u, '#f8e8b0'); }
+  else if (k === 'holly') { R(cx - hw, y - u, hw * 2, u * 1.2, INK); R(cx - hw * 0.95, y - u * 0.8, hw * 1.9, u, look.c || '#1f8a3a'); for (const s of side ? [0] : [-0.4, 0.35]) { R(cx + hw * s - u, y - u * 3, u * 2, u * 2, '#d4202a'); R(cx + hw * s - u * 1.4, y - u * 2.2, u * 1.6, u, look.c || '#1f8a3a'); } }
 }
 
 /** procedural hat as an overlay layer for a finished layered canvas: { cv, pad } where cv is W x (H+pad) and is drawn

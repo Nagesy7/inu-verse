@@ -51,6 +51,7 @@ export const OUTFITS = {
   // seasonal hats (src/seasons.js + src/seasonhats.js): sold / free to claim only while their Sydney-date window or season is on;
   // owned ones stay wearable all year. Bones price or free — never $KIBBLE.
   ss_santa:    { slot: 'hat', name: 'Santa Pup Hat', price: 0, season: 'xmas', look: { kind: 'proc', proc: 'santa' } },
+  xmas_holly:  { slot: 'hat', name: 'Holly Band', price: 0, quest: true, season: 'xmas', look: { kind: 'proc', proc: 'holly' } },
   ss_antlers:  { slot: 'hat', name: 'Reindeer Antlers', price: 60, season: 'xmas', look: { kind: 'proc', proc: 'antlers' } },
   ss_witch:    { slot: 'hat', name: 'Spooky Witch Hat', price: 50, season: 'halloween', look: { kind: 'proc', proc: 'witch' } },
   ss_party:    { slot: 'hat', name: 'Countdown Party Hat', price: 0, season: 'newyear', look: { kind: 'proc', proc: 'party' } },
