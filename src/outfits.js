@@ -128,6 +128,7 @@ export function earnBones(s, base) {
     s.bones = (s.bones || 0) + total;
     s.stats ||= { shifts: 0, bonesEarned: 0, served: 0 };
     s.stats.bonesEarned = (s.stats.bonesEarned || 0) + total;
+    if (typeof globalThis.dispatchEvent === 'function') { try { globalThis.dispatchEvent(new CustomEvent('inu:bones', { detail: { n: total } })); } catch { /* tests without a DOM event target */ } }
   }
   return { base: amt, bonus, total };
 }

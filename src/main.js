@@ -19,7 +19,7 @@ import { drawCar } from './cars.js';
 import { makeAlive, stepAlive, drawAliveGround, drawAliveSky, ALIVE, reducedMotion } from './alive.js';
 import { makeAmbient, stepAmbient, throwBall, dayPhase, timeForHour, drawGroundLife, drawSkyLife, drawAtmosphere, drawEmote, lightsFor, addMail, unreadMail, EMOTES, DAY_LEN } from './ambient.js';
 import { setScene as soundScene, setVolume, audioSettings, audioDebug } from './audio.js'; import { mountSoundUi } from './soundui.js'; import { areaAt as soundArea } from './soundscape.js';
-import { initAudio, setMusicActive, setMuted, isMuted, footstep, chirp, bork, blip, uiClick, uiOpen, uiClose, textBlip, rustle, fanfare, cafeChime, munch, sip, clink, crierBell } from './audio.js';
+import { initAudio, setMusicActive, setMuted, isMuted, footstep, doorChime, coinPop, chirp, bork, blip, uiClick, uiOpen, uiClose, textBlip, rustle, fanfare, cafeChime, munch, sip, clink, crierBell } from './audio.js';
 import * as VF from './verified.js'; // Verified Launch badge (opt-in) + town crier news
 import * as WL from './wallets.js'; // named wallets (President's Vault, Kennel Chest, Bone Vault)
 import { DISHES, order as dinerOrder, favourite as dinerFav, dishById } from './diner.js';
@@ -155,7 +155,7 @@ import { ensurePacks, myPack, meIn, createPack, joinPack, leavePack, kickMember,
 const $ = (s) => document.querySelector(s);
 const cv = $('#game'), ctx = cv.getContext('2d');
 const rng = mulberry32((Date.now() & 0xffff) + 1);
-let lastEarned = 0, amb = null, dayOffset = 0, stepAcc = 0, mailAcc = 0, photo = false;
+let lastEarned = 0, amb = null, dayOffset = 0, stepAcc = 0, distStep = 0, mailAcc = 0, photo = false;
 let state = null, mapImg = null, npcs = [], mode = 'title', townH = -1, presWas = false;
 const cam = { x: 0, y: 0 };
 let drive = null; const petF = { x: 0, y: 0, dir: 1, phase: 0, moving: false }; let honkT = 0; // driving state (runtime) + pet follower
@@ -281,6 +281,7 @@ async function syncStreak(why = '') { if (!state || streakBusy) return; streakBu
     persist(); hud(); } finally { streakBusy = false; } }
 setInterval(() => { if (state && LS.sydneyDay() !== streakDay) syncStreak(); }, 60_000);
 addEventListener('kibble:wallet', () => setTimeout(() => syncStreak(), 300));
+addEventListener('inu:bones', (e) => { const n = e.detail?.n; if (!n || !state) return; coinPop(); feel.bones(state.player.x, state.player.y - 36, n); });
 async function bootKibble() {
   try { const G = await import('./vendor/inu-games.js'); K = await G.initKibble({ game: KGAME }); G.mountFooter(K.mode);
     // Connect Wallet (title + in-game): cloud save keyed by wallet, holder tier from on-chain $KIBBLE (VIP perks read the real balance).
@@ -902,7 +903,8 @@ function updateWorld(dt) {
   { const c = myCompanion(), F = CMP.F; if (!c) F.c = null; else { if (F.c?.id !== c.id || F.c?.form?.id !== c.form?.id) { if (!F.c) IQC.resetFollower(F, p, c); else F.c = c; }
       IQC.stepFollow(F, p, dt, { rm: reducedMotion(), back: activePet(state) ? 56 : 30 }); /* walks behind the Verse pet when both are out */ const ph = dayPhase(time + dayOffset); IQC.react(F, IQC.envFor(F, { rain: amb.rain, dark: ph.dark, others: [...CMP.remotes.values()] })); } }
   if (rng() < dt * 0.08) chirp();
-  if (player.moving) { stepAcc += dt; if (stepAcc > 0.26) { stepAcc = 0; const tt = MAP[Math.floor(p.y / TILE)]?.[Math.floor(p.x / TILE)]; if (tt === T.GRASS || tt === T.FLOWER) { feel.rustle(p.x, p.y + 10); rustle(); } else { feel.dust(p.x, p.y + 11); footstep(); } } }
+  if (player.moving) { stepAcc += dt; if (stepAcc > 0.26) { stepAcc = 0; const tt = MAP[Math.floor(p.y / TILE)]?.[Math.floor(p.x / TILE)]; if (tt === T.GRASS || tt === T.FLOWER) { feel.rustle(p.x, p.y + 10); rustle(); } else { feel.dust(p.x, p.y + 11); footstep(stepArea()); } } }
+  if (mode === 'room' && RP.id === 'districts' && RP.R?.p) { const rp = RP.R.p, moved = Math.hypot(rp.x - (rp._sx ?? rp.x), rp.y - (rp._sy ?? rp.y)) > 0.4; rp._sx = rp.x; rp._sy = rp.y; if (moved) { distStep += dt; if (distStep > 0.26) { distStep = 0; footstep(DIS.districtAt(Math.floor(rp.x / 32)).id); } } }
   feel.step(dt); document.body.classList.toggle('driving', !!drive); moodTick(dt);
   if (mode === 'world' && !panel && !drive && !entering && !arcadeOpen) { doorAcc -= dt; if (doorAcc <= 0) { doorAcc = 1; doorsNow = [...doorList(state).filter((d) => d.kind !== 'plot' || state.plots[d.id]), ...interactables(state).filter((i) => WALK_IN_SPOTS.has(i.id))]; }
     const ds = player.pw.pts.length ? (player.target && (isWalkDoor(player.target) || WALK_IN_SPOTS.has(player.target.id)) ? doorsNow.filter((q) => q.id === player.target.id && q.kind === player.target.kind) : []) : doorsNow; // tap-walking only enters the door you tapped
@@ -1293,7 +1295,8 @@ globalThis.__goScene = (id, at) => { mode = 'room'; RP.enter(id, at); roomUi(RP.
 globalThis.__room = () => mode === 'room' ? { id: RP.id, x: RP.R.p.x, y: RP.R.p.y, tx: Math.floor(RP.R.p.x / 32), ty: Math.floor(RP.R.p.y / 32), pts: player.pw.pts.length, face: player.face, npcs: RP.R.npcs.length, busy: RP.R.busy, cam: { ...RP.R.cam } } : null;
 globalThis.__roomWalk = (tx, ty, run) => RP.planTo([tx, ty], { run });
 globalThis.__roomTap = (tx, ty) => { const k = globalThis.__roomCam; if (!k) return; RP.click((tx * 32 + 16 + k.ox) * k.Z, (ty * 32 + 16 + k.oy) * k.Z, false); };
-function enterDoor(d) { lastDoor = d; keys.clear(); stopWalk(); player.v = { x: 0, y: 0 }; doorExit(doorSt, time); globalThis.__doorEnters = (globalThis.__doorEnters || 0) + 1; globalThis.__lastDoor = d.kind + ":" + d.id;
+function stepArea() { if (mode === 'room' && RP.id === 'districts' && RP.R?.p) return DIS.districtAt(Math.floor(RP.R.p.x / 32)).id; if (!state) return 'plaza'; return soundArea(Math.floor(state.player.x / TILE), Math.floor(state.player.y / TILE)); }
+function enterDoor(d) { doorChime(d.district || stepArea()); lastDoor = d; keys.clear(); stopWalk(); player.v = { x: 0, y: 0 }; doorExit(doorSt, time); globalThis.__doorEnters = (globalThis.__doorEnters || 0) + 1; globalThis.__lastDoor = d.kind + ":" + d.id;
   { const sid = sceneForDoor(d); if (sid === 'lounge') return tryEnterLounge(d); if (sid) return enterRoom(sid, 'door', d); }
   if (d.kind === 'gamedoor' || (d.kind === 'arcade' && COARSE.matches)) return enterExternal(d);
   feel.fade(); interact(d, true); if (panel) panel.viaDoor = true; }
