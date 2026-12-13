@@ -66,6 +66,7 @@ import { startJob } from './jobui.js';
 import { renderCity } from './flyui.js';
 import * as PB from './poolboard.js';
 import * as HS from './huntshard.js'; import * as LS from './loginstreak.js'; import * as LSUI from './streakui.js'; import { drawWornPin } from './streakart.js'; import { grantStreakLooks } from './streaklooks.js';
+import * as XF from './xmasfest.js';
 import { renderMatchmaker } from './pairui.js';
 import { renderEngage } from './engageui.js';
 import * as ENG from './engage.js';
@@ -673,7 +674,7 @@ function carAction() { // E/A: park (while driving) or hop into the parked car n
   const pk = parkedNear(); if (pk && !nearestInteractable(state, state.player.x, state.player.y)) { const car = carOf(state, pk.id); if (!car) { g.parked = null; return false; } drive = { car, v: 0, vx: 0, vy: 0, dir: pk.dir || 'east' }; state.player.x = pk.x; state.player.y = pk.y; g.parked = null; blip(520); return true; }
   return false; }
 function spawnCar(id) { const g = ensureGarage(state), car = carOf(state, id); if (!car) return; g.active = id; g.parked = null; drive = { car, v: 0, vx: 0, vy: 0, dir: 'east' }; closePanel(); toast(`Hop in! Drive with WASD/stick, H/B to honk, E/A to park.`, 'good'); persist(); }
-function petPup(n) { if (n.trader) { blip(880); dqNote('trader'); openPanel('event'); return; } if (n.folk) { blip(880); dqNote('talk', { name: n.name }); feel.say(n.name, TF.talkTo(TFS, n.folk, { ev: EVX.ev.id, now: time, rng, hour: dayPhase(time + dayOffset).hour, wx: folkWx() }), textBlip); return; }
+function petPup(n) { if (n.trader) { blip(880); dqNote('trader'); openPanel('event'); return; } if (n.folk) { blip(880); dqNote('talk', { name: n.name }); xmasNote('hello'); feel.say(n.name, TF.talkTo(TFS, n.folk, { ev: EVX.ev.id, now: time, rng, hour: dayPhase(time + dayOffset).hour, wx: folkWx() }), textBlip); return; }
   if (n.rowRef) { blip(880); const r = NPCW.row.talk(n.rowRef, state.player.name); openPanel('townlife', { id: n.rowRef, greet: r?.line || '' }); return; }
   if (n.workerRef) { const w = n.workerRef; blip(880); if (w.chatted) { w.chatted = false; playJob(WORKER_JOB[w.job]); return; } w.chatted = true; feel.say(`${w.name} (${w.job})`, w.line + ' (talk again for an odd job)', textBlip); return; }
   if (n.pet) { petF.love = 2; blip(990); feel.say(n.pet.name, ['*happy noises*', '*nuzzles you*', '*purrs/chirps contentedly*', '*does a little spin*'][Math.floor(rng() * 4)], textBlip); return; }
@@ -912,6 +913,7 @@ function updateWorld(dt) {
   if (rng() < dt * 0.08) chirp();
   if (player.moving) { stepAcc += dt; if (stepAcc > 0.26) { stepAcc = 0; const tt = MAP[Math.floor(p.y / TILE)]?.[Math.floor(p.x / TILE)]; if (tt === T.GRASS || tt === T.FLOWER) { feel.rustle(p.x, p.y + 10); rustle(); } else { feel.dust(p.x, p.y + 11); footstep(stepArea()); } } }
   if (mode === 'room' && RP.id === 'districts' && RP.R?.p) { const rp = RP.R.p, moved = Math.hypot(rp.x - (rp._sx ?? rp.x), rp.y - (rp._sy ?? rp.y)) > 0.4; rp._sx = rp.x; rp._sy = rp.y; if (moved) { distStep += dt; if (distStep > 0.26) { distStep = 0; footstep(DIS.districtAt(Math.floor(rp.x / 32)).id); } } }
+  if (mode === 'world' && state && XF.active()) { const tx = state.player.x / TILE, ty = state.player.y / TILE, near = (spot) => Math.hypot(tx - spot.x, ty - (spot.y + 1)) < 1.8; if (near(KIBBLE_PLAZA.quests)) xmasNote('board'); if (near(KIBBLE_PLAZA.firepit)) xmasNote('fire'); }
   feel.step(dt); document.body.classList.toggle('driving', !!drive); moodTick(dt);
   if (mode === 'world' && !panel && !drive && !entering && !arcadeOpen) { doorAcc -= dt; if (doorAcc <= 0) { doorAcc = 1; doorsNow = [...doorList(state).filter((d) => d.kind !== 'plot' || state.plots[d.id]), ...interactables(state).filter((i) => WALK_IN_SPOTS.has(i.id))]; }
     const ds = player.pw.pts.length ? (player.target && (isWalkDoor(player.target) || WALK_IN_SPOTS.has(player.target.id)) ? doorsNow.filter((q) => q.id === player.target.id && q.kind === player.target.kind) : []) : doorsNow; // tap-walking only enters the door you tapped
@@ -1302,6 +1304,7 @@ globalThis.__goScene = (id, at) => { mode = 'room'; RP.enter(id, at); roomUi(RP.
 globalThis.__room = () => mode === 'room' ? { id: RP.id, x: RP.R.p.x, y: RP.R.p.y, tx: Math.floor(RP.R.p.x / 32), ty: Math.floor(RP.R.p.y / 32), pts: player.pw.pts.length, face: player.face, npcs: RP.R.npcs.length, busy: RP.R.busy, cam: { ...RP.R.cam } } : null;
 globalThis.__roomWalk = (tx, ty, run) => RP.planTo([tx, ty], { run });
 globalThis.__roomTap = (tx, ty) => { const k = globalThis.__roomCam; if (!k) return; RP.click((tx * 32 + 16 + k.ox) * k.Z, (ty * 32 + 16 + k.oy) * k.Z, false); };
+function xmasNote(id) { if (!state) return; const r = XF.note(state, id); if (!r) return; toast(r.finished ? 'Christmas tasks done. The free Santa Pup Hat and Holly Band are in your wardrobe.' : 'Christmas task done. Free, and nothing to buy.', 'good'); persist(); }
 function stepArea() { if (mode === 'room' && RP.id === 'districts' && RP.R?.p) return DIS.districtAt(Math.floor(RP.R.p.x / 32)).id; if (!state) return 'plaza'; return soundArea(Math.floor(state.player.x / TILE), Math.floor(state.player.y / TILE)); }
 function enterDoor(d) { doorChime(d.district || stepArea()); lastDoor = d; keys.clear(); stopWalk(); player.v = { x: 0, y: 0 }; doorExit(doorSt, time); globalThis.__doorEnters = (globalThis.__doorEnters || 0) + 1; globalThis.__lastDoor = d.kind + ":" + d.id;
   { const sid = sceneForDoor(d); if (sid === 'lounge') return tryEnterLounge(d); if (sid) return enterRoom(sid, 'door', d); }
@@ -2597,6 +2600,7 @@ function dqResults(res) { if (!res.length) return;
   hud(); persist(); if (panel?.kind === 'dquests') renderQuestPanel($('#panel-body')); }
 function dqHint(q) { const near = { deliver: () => `Find ${q.to} around town and say hi`, find: () => `Look near ${DQ.FIND_SPOTS[q.spot]} for a sparkle`, fish: () => 'Fishing Pond, south of the park', visit: () => `Walk up to ${DQ.VISIT_PLACES[q.place]}`, greet: () => 'Walk up to any townsfolk and say hi (A)', event: () => `Today's ${EVX.ev.def.name}` }; return (near[q.kind] || (() => ''))(); }
 function renderQuestPanel(body) { const D = dqDay(); body.innerHTML = DQUI.panelHtml(state, D.day, D.list, { hint: dqHint });
+  const xv = XF.view(state); if (xv.on) body.insertAdjacentHTML('beforeend', `<div class="dqp"><h3>Christmas</h3><p><small>Three free tasks, then a free hat set. No Bones, nothing to buy, no random prizes. It switches off after 26 Dec.</small></p>${xv.tasks.map((t) => `<div class="dqc${t.done ? ' ok' : ''}"><b>${t.text}</b> ${t.done ? '✓' : ''}</div>`).join('')}</div>`);
   body.onclick = (e) => { const b = e.target.closest('[data-dq]'); if (!b) return; const [op, a] = b.dataset.dq.split(':'); if (op === 'track') { DQ.ensure(state, D.day).track = +a; blip(880); persist(); hud(); renderQuestPanel(body); } }; }
 globalThis.__quests = { DQ, day: () => dqDay(), note: (k, d) => dqNote(k, d) };
 if (!DEMO) FEEDUI.start(() => { if (!state || !document.body.classList.contains('inworld')) return null; if (mode === 'world') feedSpot = spotAt(Math.floor(state.player.x / 32), Math.floor(state.player.y / 32)) || feedSpot;
