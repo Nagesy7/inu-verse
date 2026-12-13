@@ -56,11 +56,14 @@ test('landscape chat clears the joystick and the right-hand buttons', { timeout:
       await page.evaluate(() => { localStorage.clear(); localStorage.setItem('inuverse.tour.v1', 'skipped:test'); localStorage.removeItem('inuverse.mp.off'); });
       await page.reload();
       await page.click('#start');
-      await page.waitForFunction(() => {
-        const bar = document.getElementById('mp-chat');
-        return document.getElementById('hud')?.classList.contains('in') && bar && !bar.hidden && bar.getBoundingClientRect().width > 20;
-      }, null, { timeout: 15000 });
-      await page.waitForTimeout(400);
+      await page.waitForFunction(() => document.getElementById('hud')?.classList.contains('in') && document.getElementById('mp-chat'), null, { timeout: 15000 });
+      if (viewport.landscape) {
+        const tucked = await page.evaluate(() => { const r = document.getElementById('mp-chat').getBoundingClientRect(); return r.width < 2; });
+        assert.equal(tucked, true, 'chat tucked @' + viewport.width);
+        await page.click('#land-chat');
+      }
+      await page.waitForFunction(() => document.getElementById('mp-chat').getBoundingClientRect().width > 20, null, { timeout: 8000 });
+      await page.waitForTimeout(300);
       const at = `${viewport.width}x${viewport.height}`;
       const boxes = await page.evaluate(() => {
         const q = (id) => {
