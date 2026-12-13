@@ -4,6 +4,7 @@ import { COATS, newGame, claimPlot, reconcilePlots, buyFurniture, placeFurniture
 import { FURNITURE, WALLS, FLOORS, ROOM_W, ROOM_H, canPlace, itemAt, footprint } from './furniture.js';
 import { MENU, STATIONS, newShift, tickShift, addToTray, clearTray, serve, finishShift, SHIFT_LEN, startCook, clearTable, seatCustomer, takeOrder, NUM_TABLES, TABLES_START, cookAtStation, selectQueue, seatSelected } from './cafe.js';
 import { GB_PRESETS, noteDiner, hideItem, reportItem, panelHtml as hoodHtml, onPanelClick as hoodClick } from './neighbour.js';
+import { panelHtml as almHtml, readPage, lightLantern } from './almanac.js';
 import { createToken, playerBuy, playerSell, simulateTick, seedTokens, holderCount, PLAYER, CREATE_FEE } from './launch.js';
 import { price, marketCap, progress, fmtPrice } from './curve.js';
 import { save, load } from './save.js';
@@ -1377,6 +1378,7 @@ function openPanel(kind, opts = {}) {
   if (kind === 'event') return renderEventPanel(body);
   if (kind === 'dquests') return renderQuestPanel(body);
   if (kind === 'hood') return renderHood(body);
+  if (kind === 'almanac') return renderAlmanac(body);
   if (kind === 'club-pups') return renderPups(clubCtx());
   if (kind === 'club-stamps') return renderStamps(clubCtx(), opts.page || 0);
   if (kind === 'club-party') return renderParty(clubCtx());
@@ -2604,10 +2606,14 @@ function dqResults(res) { if (!res.length) return;
 function dqHint(q) { const near = { deliver: () => `Find ${q.to} around town and say hi`, find: () => `Look near ${DQ.FIND_SPOTS[q.spot]} for a sparkle`, fish: () => 'Fishing Pond, south of the park', visit: () => `Walk up to ${DQ.VISIT_PLACES[q.place]}`, greet: () => 'Walk up to any townsfolk and say hi (A)', event: () => `Today's ${EVX.ev.def.name}` }; return (near[q.kind] || (() => ''))(); }
 function renderQuestPanel(body) { const D = dqDay(); body.innerHTML = DQUI.panelHtml(state, D.day, D.list, { hint: dqHint });
   const xv = XF.view(state); if (xv.on) body.insertAdjacentHTML('beforeend', `<div class="dqp"><h3>Christmas</h3><p><small>Three free tasks, then a free hat set. No Bones, nothing to buy, no random prizes. It switches off after 26 Dec.</small></p>${xv.tasks.map((t) => `<div class="dqc${t.done ? ' ok' : ''}"><b>${t.text}</b> ${t.done ? '✓' : ''}</div>`).join('')}</div>`);
-  body.insertAdjacentHTML('beforeend', `<div class="dqp"><button class="btn alt" id="hood-open" style="min-height:44px">Neighbourhood</button></div>`);
-  body.onclick = (e) => { if (e.target.closest('#hood-open')) return openPanel('hood'); const b = e.target.closest('[data-dq]'); if (!b) return; const [op, a] = b.dataset.dq.split(':'); if (op === 'track') { DQ.ensure(state, D.day).track = +a; blip(880); persist(); hud(); renderQuestPanel(body); } };
+  body.insertAdjacentHTML('beforeend', `<div class="dqp" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn alt" id="hood-open" style="min-height:44px">Neighbourhood</button><button class="btn alt" id="alm-open" style="min-height:44px">Town Almanac</button></div>`);
+  body.onclick = (e) => { if (e.target.closest('#hood-open')) return openPanel('hood'); if (e.target.closest('#alm-open')) return openPanel('almanac'); const b = e.target.closest('[data-dq]'); if (!b) return; const [op, a] = b.dataset.dq.split(':'); if (op === 'track') { DQ.ensure(state, D.day).track = +a; blip(880); persist(); hud(); renderQuestPanel(body); } };
 }
 function renderHood(body) { body.innerHTML = hoodHtml(state); body.onclick = (e) => { const b = e.target.closest('[data-hood]'); if (!b) return; const r = hoodClick(state, b.dataset.hood); if (r.note) toast(r.note, 'good'); persist(); renderHood(body); }; }
+function renderAlmanac(body) { body.innerHTML = almHtml(state); body.onclick = (e) => { const b = e.target.closest('[data-alm]'); if (!b) return; const [op, id] = b.dataset.alm.split(':');
+  if (op === 'read') { const r = readPage(state, id); if (r.ribbon) toast('Almanac ribbon is in your wardrobe.', 'good'); }
+  if (op === 'light') { const r = lightLantern(state); toast(r.ok ? (r.glow ? 'Lantern glow is in your wardrobe.' : 'You carried a lantern.') : r.reason, r.ok ? 'good' : 'bad'); }
+  persist(); hud(); renderAlmanac(body); }; }
 globalThis.__quests = { DQ, day: () => dqDay(), note: (k, d) => dqNote(k, d) };
 if (!DEMO) FEEDUI.start(() => { if (!state || !document.body.classList.contains('inworld')) return null; if (mode === 'world') feedSpot = spotAt(Math.floor(state.player.x / 32), Math.floor(state.player.y / 32)) || feedSpot;
   GH.exclude(ghostSkip()); return { inWorld: true, name: state.player.name, coat: state.player.coat, area: feedSpot, guest: (() => { try { return localStorage.getItem('inuverse.mp.guest'); } catch { return null; } })() }; });

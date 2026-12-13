@@ -68,6 +68,8 @@ export const OUTFITS = {
   streak_week_scarf: { slot: 'neck', name: 'Week Pup Scarf', price: 0, quest: true, look: { kind: 'scarf', c: '#c47a3a', d: '#8a4e22', accent: '#f2cc68' } },
   streak_month_cap:  { slot: 'hat', name: 'Month Pup Cap', price: 0, quest: true, look: { kind: 'cap', c: '#d4a640', d: '#8f6a22', band: '#fff6e0' } },
   raid_night_band: { slot: 'neck', name: 'Raid Night Band', price: 0, quest: true, look: { kind: 'scarf', c: '#5e5870', d: '#2a2438', accent: '#d84a54' } },
+  almanac_ribbon: { slot: 'neck', name: 'Almanac Ribbon', price: 0, quest: true, look: { kind: 'scarf', c: '#6a8f4a', d: '#3d5a28', accent: '#f2cc68' } },
+  lantern_walk_glow: { slot: 'neck', name: 'Lantern Glow', price: 0, quest: true, look: { kind: 'scarf', c: '#e0a050', d: '#a06020', accent: '#fff0b0' } },
 };
 
 const fail = (reason) => ({ ok: false, reason });
