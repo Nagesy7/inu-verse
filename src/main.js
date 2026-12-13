@@ -121,6 +121,7 @@ import { sceneForDoor, HUB_GATES, resolveExit, makePortalState, portalStep, SCEN
 import { hubGateProp } from './sceneart.js';
 import { buildDrawer, drawerOpen } from './hudmenu.js';
 import { layoutSafe } from './safezones.js';
+import { fitWallet } from './walletfit.js';
 import { createGroveTown } from './groveview.js';
 import { createNpcWork, drawNpcOverlay, useLayout } from './npcwork.js';
 import { renderTownLife, TOWN_LIFE_CSS } from './townlife.js';
@@ -2520,7 +2521,7 @@ function frame(now) {
   MPL.step(dt); // live multiplayer (no-op when not configured)
   feedSound(dt);
   if (mode === 'world') { GH.step(dt); stepEvents(dt); }
-  if ((chatSyncT -= dt) <= 0) { chatSyncT = 0.2; syncChat(document, window); fitBanners(document, window); fitToasts(document, window); fitHud(document); layoutSafe(document, window); parkNotices(); parkDetails(document); }
+  if ((chatSyncT -= dt) <= 0) { chatSyncT = 0.2; syncChat(document, window); fitBanners(document, window); fitToasts(document, window); fitHud(document); layoutSafe(document, window); fitWallet(document, window); parkNotices(); parkDetails(document); }
   if (JOYS && state && (joyT -= dt) <= 0) { joyT = 0.5; const want = joyPref(state, localStorage, landNow()); if (want !== JOYS.on) { JOYS.set(want); joyApi.onChange?.(); } FIRST?.sync(); } // saved choice wins; landscape phones default the round joystick on
   if (PAD.connected) PAD.poll(dt); // controllers: zero work unless one is plugged in
   if (mode === 'world') { updateWorld(dt); renderWorld(); drawSceneBars(); }
