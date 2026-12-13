@@ -8,8 +8,15 @@ export const JOY = { R: 46, DEAD: 0.18, AXIS: 0.38, RUN: 0.92 };
 export function joyVector(dx, dy, R = JOY.R) { const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } const m = Math.min(1, d / R);
   if (m < JOY.DEAD) return { x: 0, y: 0, mag: m, kx: dx, ky: dy }; let x = dx / (m * R), y = dy / (m * R); if (Math.abs(x) < JOY.AXIS) x = 0; if (Math.abs(y) < JOY.AXIS) y = 0;
   return { x, y, mag: m, kx: dx, ky: dy }; }
-export const joyPref = (state, ls = globalThis.localStorage) => { if (typeof state?.settings?.joystick === 'boolean') return state.settings.joystick; try { return ls?.getItem(JOY_KEY) === '1'; } catch { return false; } };
-const CSS = `#joy2{display:none;position:fixed;inset:0;pointer-events:none;z-index:9}body.joy-on #joy2{display:block}body.joy-on #touch{display:none!important}
+// A saved choice (the save, or an explicit 0/1 in localStorage) always wins.
+// With no choice yet, landscape phones start on the round joystick.
+export function phoneLandscape(w, h) { return w > h && h <= 520 && w <= 1000; }
+export const joyPref = (state, ls = globalThis.localStorage, landscape = false) => {
+  if (typeof state?.settings?.joystick === 'boolean') return state.settings.joystick;
+  try { const v = ls?.getItem(JOY_KEY); if (v === '0' || v === '1') return v === '1'; } catch { return !!landscape; }
+  return !!landscape;
+};
+const CSS = `#joy2{display:none;position:fixed;inset:0;pointer-events:none;z-index:9}body.joy-on #joy2{display:block}body.joy-on #stick,body.joy-on #btn-a,body.joy-on #btn-b{display:none!important}
 body:not(.inworld) #joy2,body.drawer-open #joy2,body.building #joy2{display:none!important}
 #joy2-pad{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 6px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 22px);width:${JOY.R * 2}px;height:${JOY.R * 2}px;border-radius:50%;
  background:radial-gradient(circle,#24305c55 58%,#121a3677 60%);border:2px solid #d4a64099;pointer-events:auto;touch-action:none;opacity:.55;transition:opacity .15s}

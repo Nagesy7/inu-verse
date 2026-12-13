@@ -79,7 +79,7 @@ test('browser: minimap on + fits the phone HUD, discovers stones by walking, A w
     let pr = ''; for (let i = 0; i < 12 && !/Portal stone: Farmlands/.test(pr); i++) { // a wandering pup next to you takes the prompt (pup first by design): wait for it to pass
       await p.evaluate(() => { const a = __inu.portals.PT.arrival(__inu.portals.PT.BY_ID.farm); Object.assign(__inu.state.player, a); }); await p.waitForTimeout(300); pr = await p.evaluate(() => document.getElementById('prompt').textContent); }
     assert.match(pr, /Portal stone: Farmlands/); assert.equal(await p.evaluate(() => document.getElementById('btn-a').textContent), 'WARP');
-    await p.tap('#btn-a'); await p.waitForTimeout(400);
+    if (await p.locator('#btn-a').isVisible()) await p.tap('#btn-a'); else await p.tap('#joy2-a'); await p.waitForTimeout(400);
     assert.equal(await p.locator('[data-warp]').count(), 1, 'only the other found stone is warpable'); assert.ok(await p.locator('.pt-lock').count() >= 6, 'undiscovered stones locked');
     await p.tap('[data-warp=plaza]'); await p.waitForTimeout(400);
     const at = await p.evaluate(() => ({ x: __inu.state.player.x, y: __inu.state.player.y, w: globalThis.__warps, b: __inu.state.bones })), pa = await p.evaluate(() => __inu.portals.PT.arrival(__inu.portals.PT.BY_ID.plaza));
