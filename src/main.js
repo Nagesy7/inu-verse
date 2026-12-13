@@ -2489,7 +2489,7 @@ function renderMall() {
     return;
   }
   const items = Object.entries(MALL_ITEMS).filter(([, it]) => cat === 'all' || it.cat === cat);
-  body.innerHTML = `${demo}<h2>${esc(store?.name || 'Kibble Mall')} <button class="btn ghost tiny" id="mall-explain" title="Bones vs $KIBBLE">?</button></h2><p class="sub">Luxury goods priced in ${kibText(state)}. Owned by ${OWNER.name}. Checkout shows the <b>${FEE_LABEL}</b>.</p><div class="grid" id="mallgrid"></div>${cat === 'all' ? pools : ''}`;
+  body.innerHTML = `${demo}<h2>${esc(store?.name || 'Kibble Mall')} <button class="btn ghost tiny" id="mall-explain" title="Bones vs $KIBBLE">?</button></h2><p class="sub" id="mall-fee-line"><b>${FEE_LABEL}</b>.</p><div class="grid" id="mallgrid"></div>${cat === 'all' ? pools : ''}`;
   const grid = $('#mallgrid');
   for (const [id, it] of items) {
     const q = quote(id), card = document.createElement('div'), cs = catStyle(it.cat); card.className = 'card cat-card';
@@ -2498,10 +2498,10 @@ function renderMall() {
     else if (it.grants.furniture) card.appendChild(iconCanvas((x) => drawFurniture(x, it.grants.furniture, 14, 4, 36, 0)));
     else card.appendChild(iconCanvas((x) => drawCar(x, 32, 40, { col: it.grants.car === 'limo' ? '#e3b341' : '#c8323c', kind: it.grants.car === 'limo' ? 'limo' : 'coupe', dir: 'east' })));
     const own = m.owned.includes(id);
-    card.insertAdjacentHTML('beforeend', `<div class="cat-chip" style="background:${cs.border};color:#141a2e">${cs.label}</div><div><b>${it.name}</b></div><div class="checkout"><div>Price <b>${fmtK(q.price)}</b></div><div class="small">2% fee ${fmtK(q.fee)} (1% owner ${fmtK(q.owner)} · pools ${fmtK(q.daily + q.weekly + q.monthly)})</div><div>Total <b>${fmtK(q.total)}</b> KIBBLE</div></div>${own && !it.grants.furniture ? '<div class="price">Owned</div>' : `<button class="btn" data-mbuy="${id}">Buy</button>`}`);
+    card.insertAdjacentHTML('beforeend', `<div class="cat-chip" style="background:${cs.border};color:#141a2e">${cs.label}</div><div><b>${it.name}</b></div><div class="checkout"><div class="mall-price">Price <b>${fmtK(q.price)}</b></div><button type="button" class="btn ghost fee-toggle" data-fee>Fee</button><div class="small mall-split">2% fee ${fmtK(q.fee)} (1% owner ${fmtK(q.owner)} · pools ${fmtK(q.daily + q.weekly + q.monthly)})</div><div class="mall-total">Total <b>${fmtK(q.total)}</b> KIBBLE</div></div>${own && !it.grants.furniture ? '<div class="price">Owned</div>' : `<button class="btn" data-mbuy="${id}">Buy</button>`}`);
     grid.appendChild(card);
   }
-  $('#mall-explain')?.addEventListener('click', () => openPanel('explain', { from: 'mall' }));  grid.onclick = (e) => { const b = e.target.closest('[data-mbuy]'); if (!b) return; const r = buyMallItem(state, b.dataset.mbuy); if (r.ok) { toast(`Bought ${MALL_ITEMS[b.dataset.mbuy].name}: paid ${fmtK(r.quote.total)} KIBBLE incl. ${fmtK(r.quote.fee)} fee`, 'good'); hud(); persist(); renderMall(); } else toast(r.reason, 'bad'); };
+  $('#mall-explain')?.addEventListener('click', () => openPanel('explain', { from: 'mall' }));  grid.onclick = (e) => { const fee = e.target.closest('[data-fee]'); if (fee) { fee.closest('.checkout')?.classList.toggle('open'); return; } const b = e.target.closest('[data-mbuy]'); if (!b) return; const r = buyMallItem(state, b.dataset.mbuy); if (r.ok) { toast(`Bought ${MALL_ITEMS[b.dataset.mbuy].name}: paid ${fmtK(r.quote.total)} KIBBLE incl. ${fmtK(r.quote.fee)} fee`, 'good'); hud(); persist(); renderMall(); } else toast(r.reason, 'bad'); };
 }
 
 // ---------------- Loop ----------------
