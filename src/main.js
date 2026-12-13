@@ -141,6 +141,7 @@ import { createTrading, renderTrade, TRADE_CSS } from './tradeui.js';
 import { createJoystick, joyPref, phoneLandscape, JOY_KEY } from './joystick.js';
 import { titleCaption } from './buildkind.js';
 import { mountFirstDay } from './firstdayui.js';
+import { mountAccountNudge } from './accountnudgeui.js';
 import { bindStick } from './stick.js';
 import { createGamepad } from './gamepad.js';
 import * as PAB from './sim/bureau.js'; // Paw Audit Bureau (Phase 1 sim layer): desk + Watchdogs + report panel
@@ -577,6 +578,12 @@ const FIRST = mountFirstDay(document, {
   touring: () => !!guide?.touring,
   startTour: () => guide?.startTour(false),
   openQuests: () => openPanel('dquests'),
+});
+const NUDGE = mountAccountNudge(document, {
+  state: () => state,
+  persist: () => persist(),
+  signedIn: () => !!(K?.kp?.signedIn || K?.kp?.address),
+  signIn: () => document.getElementById('btn-phantom')?.click(),
 });
 /** Mark place engaged (verified use/act/claim). act/claim auto-complete; use-places need Got it after engagement. Idempotent. */
 function onboardEngage(place, kind = null) {
@@ -2528,7 +2535,7 @@ function frame(now) {
   MPL.step(dt); // live multiplayer (no-op when not configured)
   feedSound(dt);
   if (mode === 'world') { GH.step(dt); stepEvents(dt); }
-  if ((chatSyncT -= dt) <= 0) { chatSyncT = 0.2; syncChat(document, window); fitBanners(document, window); fitToasts(document, window); fitHud(document); layoutSafe(document, window); fitWallet(document, window); parkNotices(); parkDetails(document); }
+  if ((chatSyncT -= dt) <= 0) { chatSyncT = 0.2; syncChat(document, window); fitBanners(document, window); fitToasts(document, window); fitHud(document); layoutSafe(document, window); fitWallet(document, window); parkNotices(); parkDetails(document); NUDGE.sync(); }
   if (JOYS && state && (joyT -= dt) <= 0) { joyT = 0.5; const want = joyPref(state, localStorage, landNow()); if (want !== JOYS.on) { JOYS.set(want); joyApi.onChange?.(); } FIRST?.sync(); } // saved choice wins; landscape phones default the round joystick on
   if (PAD.connected) PAD.poll(dt); // controllers: zero work unless one is plugged in
   if (mode === 'world') { updateWorld(dt); renderWorld(); drawSceneBars(); }
