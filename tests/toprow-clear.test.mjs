@@ -37,6 +37,8 @@ test('360, 390, and 667 touch boxes stay 44px and do not intersect', { timeout: 
       const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       await boot(page, srv.url);
+      const landscape = viewport.width > viewport.height && viewport.height <= 520;
+      const touch = landscape ? ['play-details', 'notice-toggle', 'menu-btn', 'map-peek', 'joy2-pad', 'joy2-a', 'btn-emo'] : TOUCH;
       const boxes = await page.evaluate((ids) => {
         const out = {};
         for (const id of ids) {
@@ -45,13 +47,13 @@ test('360, 390, and 667 touch boxes stay 44px and do not intersect', { timeout: 
           out[id] = { x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: r.width, h: r.height, text: (el.innerText || '').replace(/\s+/g, ' ').trim() };
         }
         return out;
-      }, BOXES);
-      for (const id of TOUCH) {
+      }, landscape ? [...touch, 'bones-chip'] : BOXES);
+      for (const id of touch) {
         assert.ok(boxes[id].w + 0.05 >= 44 && boxes[id].h + 0.05 >= 44, `${id} @${viewport.width} ${JSON.stringify(boxes[id])}`);
       }
       assert.match(boxes['notice-toggle'].text, /^Notices\b/);
       assert.doesNotMatch(boxes['play-details'].text, /ledger/i);
-      const ids = BOXES;
+      const ids = landscape ? [...touch, 'bones-chip'] : BOXES;
       for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
         assert.equal(hit(boxes[ids[i]], boxes[ids[j]]), false, `${ids[i]} hits ${ids[j]} @${viewport.width} ${JSON.stringify(boxes)}`);
       }

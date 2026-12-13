@@ -35,14 +35,19 @@ test('the default town has one round stick and one TEST chip, uncrowded', { time
           const s = getComputedStyle(el);
           return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: r.width, h: r.height, text: (el.innerText || '').trim(), radius: s.borderRadius, hidden: el.hidden };
         };
+        const joy = document.body.classList.contains('joy-on');
+        const stick = read(joy ? 'joy2-pad' : 'stick');
+        const other = read(joy ? 'stick' : 'joy2-pad');
         return {
-          stick: read('stick'),
+          joy,
+          stick,
+          other,
           chip: read('npcwork-chip'),
           chips: document.querySelectorAll('#npcwork-chip').length,
           bones: read('bones-chip'),
           menu: read('menu-btn'),
           map: read('map-peek'),
-          a: read('btn-a'),
+          a: read(joy ? 'joy2-a' : 'btn-a'),
           town: document.body.classList.contains('npcwork'),
         };
       });
@@ -50,6 +55,8 @@ test('the default town has one round stick and one TEST chip, uncrowded', { time
       assert.equal(boxes.chips, 1, `chip count @${viewport.width}`);
       assert.equal(boxes.chip.text, 'TEST');
       assert.ok(boxes.chip.w + 0.05 >= 44 && boxes.chip.h + 0.05 >= 44, JSON.stringify(boxes.chip));
+      assert.equal(boxes.joy, viewport.width > viewport.height, `joystick default @${viewport.width}`);
+      assert.ok(!boxes.other || boxes.other.w < 1, `one stick @${viewport.width}`);
       assert.ok(Math.abs(boxes.stick.w - boxes.stick.h) < 1, `stick @${viewport.width} ${boxes.stick.w}x${boxes.stick.h}`);
       const radius = boxes.stick.radius.trim();
       const round = radius === '50%' || parseFloat(radius) + 0.05 >= boxes.stick.w / 2;
@@ -61,8 +68,9 @@ test('the default town has one round stick and one TEST chip, uncrowded', { time
       await page.tap('#map-peek');
       const map = await page.evaluate(() => {
         const canvas = document.getElementById('minimap').getBoundingClientRect();
+        const joy = document.body.classList.contains('joy-on');
         const q = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: r.width, h: r.height }; };
-        return { canvas: { x: canvas.x, y: canvas.y, right: canvas.right, bottom: canvas.bottom, w: canvas.width, h: canvas.height }, stick: q('stick'), a: q('btn-a'), chip: q('npcwork-chip') };
+        return { canvas: { x: canvas.x, y: canvas.y, right: canvas.right, bottom: canvas.bottom, w: canvas.width, h: canvas.height }, stick: q(joy ? 'joy2-pad' : 'stick'), a: q(joy ? 'joy2-a' : 'btn-a'), chip: q('npcwork-chip') };
       });
       assert.ok(map.canvas.w >= 44 && map.canvas.h >= 44, `map @${viewport.width}`);
       assert.equal(hit(map.canvas, map.stick), false, `map hits stick @${viewport.width}`);
