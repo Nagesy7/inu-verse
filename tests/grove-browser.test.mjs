@@ -27,8 +27,18 @@ async function startTown(page, url) {
 }
 
 async function holdStick(page, ms, ax = 1, ay = 0) {
-  const box = await page.locator('#stick').boundingBox();
-  assert.ok(box && box.width >= 44, 'stick missing');
+  const pad = await page.evaluate(() => {
+    const box = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (r.width < 44 || getComputedStyle(el).display === 'none') return null;
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    };
+    return { joy: document.body.classList.contains('joy-on'), pad: box('joy2-pad'), stick: box('stick'), w: innerWidth, h: innerHeight };
+  });
+  const box = pad.pad || pad.stick;
+  assert.ok(box && box.width >= 44, 'stick missing ' + JSON.stringify(pad));
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const len = Math.hypot(ax, ay) || 1;
@@ -686,6 +696,10 @@ async function frameBatch(page, name, station) {
     await page.screenshot({ path: `/opt/cursor/artifacts/batch-${name}-${label}-${w}x${h}.png` });
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => {
+    const s = document.getElementById('stick')?.getBoundingClientRect();
+    return s && s.width >= 44 && !document.body.classList.contains('joy-on');
+  }, null, { timeout: 3000 });
   return { ...shots.portrait, narrow: shots.landscape.prompt, narrowBox: shots.narrowBox, narrowStrip: shots.narrowStrip, shots };
 }
 

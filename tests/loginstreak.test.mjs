@@ -59,7 +59,7 @@ test('migration counts toward the DISPLAYED streak, not toward pins (pins from w
   const kp = { address: 'Wal1etMIG', async checkIn() { return { ok: true, counted: true, count: 40, best: 40, verifiedCount: 1, verifiedBest: 1, last: '2026-11-30', unlocked: [], migrated: { device: 40, granted: 40 } }; } };
   const r = await LS.walletCheckIn(s, kp, now); assert.deepEqual(r.newPins, []);
   const v = LS.view(s, now); assert.equal(v.count, 40); assert.equal(v.verified, 1); assert.equal(v.next, 7); assert.equal(v.pins.filter((p) => p.got).length, 0);
-  const html = LSUI.streakHtml(s); assert.match(html, /Login streak: 40 days/); assert.match(html, /Next pin at 7 wallet-verified days \(6 to go\)/); assert.match(html, /1 of these 40 days are wallet-verified/);
+  const html = LSUI.streakHtml(s, { now }); assert.match(html, /Login streak: 40 days/); assert.match(html, /Next pin at 7 wallet-verified days \(6 to go\)/); assert.match(html, /1 of these 40 days are wallet-verified/);
   // 6 more real days: the server unlocks the 7-day pin from verified days
   LS.applyServer(s, { counted: true, count: 46, best: 46, verifiedCount: 7, verifiedBest: 7, last: '2026-12-06', unlocked: [7] }, 'Wal1etMIG', at('2026-12-06T02:00:00Z'));
   assert.deepEqual(s.loginStreak.unlocked, [7]); assert.equal(LS.view(s, at('2026-12-06T02:00:00Z')).next, 30);

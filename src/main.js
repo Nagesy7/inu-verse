@@ -137,7 +137,9 @@ import { syncChat } from './chatdodge.js'; import { fitBanners } from './bannerf
 import * as EVR from './events.js'; import { createEvents, ensureChip as evChip, updateChip as evChipUpdate, maybeBanner as evBanner, panelHtml as evPanelHtml, drawGear } from './eventsui.js'; // Alive phase 5: daily world events
 import * as TF from './townsfolk.js'; // Alive phase 3: wandering background townsfolk (NPC only)
 import { createTrading, renderTrade, TRADE_CSS } from './tradeui.js';
-import { createJoystick, joyPref, JOY_KEY } from './joystick.js';
+import { createJoystick, joyPref, phoneLandscape, JOY_KEY } from './joystick.js';
+import { titleCaption } from './buildkind.js';
+import { mountFirstDay } from './firstdayui.js';
 import { bindStick } from './stick.js';
 import { createGamepad } from './gamepad.js';
 import * as PAB from './sim/bureau.js'; // Paw Audit Bureau (Phase 1 sim layer): desk + Watchdogs + report panel
@@ -203,7 +205,8 @@ const PFOUND = PT.loadFound(); let ptAcc = 0; const MMC = MM.makeMiniClock(); le
 const keys = new Set();
 const touch = { x: 0, y: 0, id: null };
 let JOYS = null, joyT = 0, padAct = null; // optional joystick (src/joystick.js), built with the touch controls below
-const joyApi = { get: () => joyPref(state), set: (v) => { if (state) { state.settings ||= {}; state.settings.joystick = !!v; persist(); } try { localStorage.setItem(JOY_KEY, v ? '1' : '0'); } catch {} JOYS?.set(!!v); joyApi.onChange?.(); }, onChange: null };
+const landNow = () => phoneLandscape(innerWidth, innerHeight);
+const joyApi = { get: () => joyPref(state, localStorage, landNow()), set: (v) => { if (state) { state.settings ||= {}; state.settings.joystick = !!v; persist(); } try { localStorage.setItem(JOY_KEY, v ? '1' : '0'); } catch {} JOYS?.set(!!v); joyApi.onChange?.(); }, onChange: null };
 globalThis.__joy = joyApi;
 const COARSE = matchMedia('(pointer: coarse)');
 function setA(label) { const b = document.getElementById('btn-a'); if (b && b.dataset.l !== label) { b.dataset.l = label; b.innerHTML = label ? `<span>${label}</span>` : 'A'; b.classList.toggle('ready', !!label); } }
@@ -308,7 +311,8 @@ if (localStorage.getItem('inu.noext.resume')) import('./launchui.js').then((m) =
 function hud() { syncPhantomBtn(); GOLD.name = F5.isVip(state) ? state.player.name : null; { const P = DEMO ? poolsOf(state) : serverPools, el = $('#pools'); if (el) el.textContent = P ? `D${(P.daily / 1e6).toFixed(2)} W${(P.weekly / 1e6).toFixed(2)} M${(P.monthly / 1e6).toFixed(2)}` : 'pools'; } $('#bones').textContent = Math.floor(state.bones); $('#kibble').textContent = DEMO ? state.kibble.toFixed(2) : (wallet().live ? (wallet().balanceUi ?? '–') : 'soon'); $('#hud-name').textContent = state.player.name; { const ch = $('#streak-chip'); if (ch) { const k = JSON.stringify(LS.view(state)); if (ch.dataset.k !== k) { ch.dataset.k = k; ch.innerHTML = LSUI.chipHtml(state); ch.classList.toggle('device', !state.loginStreak?.wallet); } } } const bchip = $('#bones')?.closest('.chip'); if (bchip) bchip.title = XC.TOOLTIPS.bones; const kchip = $('#kibble')?.closest('.chip'); if (kchip) kchip.title = XC.TOOLTIPS.kibble; let rc = $('#rent-chip'); const lease = DR.districtRentEnabled() ? state.districtRent?.lease : null; if (lease) { if (!rc) { rc = document.createElement('button'); rc.id = 'rent-chip'; rc.className = 'chip'; rc.type = 'button'; $('#bones')?.closest('.chip')?.after(rc); rc.onclick = () => { initAudio(); uiClick?.(); openPanel('boothrent', { district: state.districtRent?.lease?.district }); }; } rc.hidden = false; rc.title = XC.TOOLTIPS.rent; rc.innerHTML = `<span>${lease.rent}</span><small>booth</small>`; } else if (rc) rc.hidden = true; }
 
 function resize() { const nw = Math.round(innerWidth * devicePixelRatio), nh = Math.round(innerHeight * devicePixelRatio); if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; vignette = null; } // only touch the backing store on a real size change (visualViewport fires during address-bar moves; re-setting width clears the canvas)
-  document.body.classList.toggle('landscape', innerWidth > innerHeight); document.body.classList.toggle('short', innerHeight < 520); }
+  document.body.classList.toggle('landscape', innerWidth > innerHeight); document.body.classList.toggle('short', innerHeight < 520);
+  if (JOYS && state) { const want = joyPref(state, localStorage, landNow()); if (want !== JOYS.on) JOYS.set(want); } }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 60)); window.visualViewport?.addEventListener('resize', resize); resize();
 
 // ---------------- Title ----------------
@@ -322,7 +326,7 @@ function spriteCanvas(coat, outfit, w, h, scale, face = 'down', art) { const c =
 function titleScreen() {
   // caption under the preview: names what you just picked + the choices the preview can't draw (pronouns, personality, home, path)
   const capOf = (c, last) => { const t = TRAITS[c.trait], H = HOMES_[c.home], P = PATHS_[c.path], F = OUTFITS_[c.outfit];
-    return `${last ? `<b class="cap-last">${esc(last.row)}: ${esc(last.label)}</b>` : '<b class="cap-last">Pick anything: the preview updates live</b>'}<span>${esc(c.pronouns)} · ${esc(t?.name || '')} · ${esc(F?.name || '')} · ${esc(H?.name || '')}${c.path !== 'none' ? ' · ' + esc(P?.name || '') : ''}</span>`; };
+    return `${last ? `<b class="cap-last">${esc(last.row)}: ${esc(last.label)}</b>` : `<b class="cap-last">${esc(titleCaption(location.hostname))}</b>`}<span>${esc(c.pronouns)} · ${esc(t?.name || '')} · ${esc(F?.name || '')} · ${esc(H?.name || '')}${c.path !== 'none' ? ' · ' + esc(P?.name || '') : ''}</span>`; };
   let capLast = null; const cap = () => { const el = $('#pv-cap'); if (el) { el.innerHTML = capOf(creator.choices, capLast); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } };
   creator = mountCreator($('#creator'), { choices: defaultChoices(), onPick: (o) => { initAudio(); uiClick(); if (o.k) { capLast = o; cap(); const pv = $('#preview'); pv.classList.remove('bump'); void pv.offsetWidth; pv.classList.add('bump'); } } });
   cap(); startTitleFx($('#title-bg'), { alive: () => mode === 'title' && !$('#title').hidden });
@@ -347,7 +351,7 @@ function titleScreen() {
 }
 
 function startGame(s) { loadProfile(s).catch(() => {}); IQC.ensureChoice(s); loadCompanionProfile(); ENG.ensureEngage(s); ENG.addSeasonXp(s, 'login', Math.floor((s.clockSec || 0) / DAY_LEN)); F5.ensureFly5(s); F5.holderCheck(s); OB.ensureOnboard(s); s.town ||= makeTown(rng); townH = -1; seedTokens(s, rng); REL.ensureRel(s); ensureFarm(s); ensureBiz(s); s.clockSec ??= 0; catchUp(s, Date.now(), { season: seasonOf(Math.floor(s.clockSec / DAY_LEN)), rain: false }); hourIdx = Math.floor(s.clockSec / (DAY_LEN / 24));
-  state = s; state.kibble ??= DEMO ? 20 : 0; if (!DEMO) state.kibble = 0; ensureWardrobe(state); ensurePacks(state); ensureMall(state); state.clockSec ??= 0; lastEarned = state.stats.bonesEarned; mode = 'world'; LS.ensureStreak(state); setTimeout(() => syncStreak(), 0);
+  state = s; state.kibble ??= DEMO ? 20 : 0; if (!DEMO) state.kibble = 0; ensureWardrobe(state); ensurePacks(state); ensureMall(state); state.clockSec ??= 0; lastEarned = state.stats.bonesEarned; mode = 'world'; LS.ensureStreak(state); FIRST.begin(localStorage); setTimeout(() => syncStreak(), 0);
   setTimeout(() => refreshPlotOwners(), 0);
   if (NPCW) preparePreviewPlayer(s.player);
   buildDrawer(document, { joystick: joyApi, bork: () => { initAudio(); bork(); player.emote = { kind: 'bork', t: 1.2 }; emoteBubble('me', 'bork', time); } }); $('#title').hidden = true; $('#hud').hidden = false; $('#minimap-wrap').hidden = false; document.body.classList.add('inworld');
@@ -561,6 +565,13 @@ const onboardUi = createOnboardUi({
   setGuide: (p) => guide.setGuide(p), closePanel: () => closePanel(),
 });
 globalThis.__onboard = onboardUi;
+const FIRST = mountFirstDay(document, {
+  state: () => state,
+  persist: () => persist(),
+  touring: () => !!guide?.touring,
+  startTour: () => guide?.startTour(false),
+  openQuests: () => openPanel('dquests'),
+});
 /** Mark place engaged (verified use/act/claim). act/claim auto-complete; use-places need Got it after engagement. Idempotent. */
 function onboardEngage(place, kind = null) {
   if (!state || !place) return null;
@@ -2510,7 +2521,7 @@ function frame(now) {
   feedSound(dt);
   if (mode === 'world') { GH.step(dt); stepEvents(dt); }
   if ((chatSyncT -= dt) <= 0) { chatSyncT = 0.2; syncChat(document, window); fitBanners(document, window); fitToasts(document, window); fitHud(document); layoutSafe(document, window); parkNotices(); parkDetails(document); }
-  if (JOYS && state && (joyT -= dt) <= 0) { joyT = 0.5; const want = joyPref(state); if (want !== JOYS.on) { JOYS.set(want); joyApi.onChange?.(); } } // saved / cloud-loaded Joystick setting
+  if (JOYS && state && (joyT -= dt) <= 0) { joyT = 0.5; const want = joyPref(state, localStorage, landNow()); if (want !== JOYS.on) { JOYS.set(want); joyApi.onChange?.(); } FIRST?.sync(); } // saved choice wins; landscape phones default the round joystick on
   if (PAD.connected) PAD.poll(dt); // controllers: zero work unless one is plugged in
   if (mode === 'world') { updateWorld(dt); renderWorld(); drawSceneBars(); }
   else if (mode === 'room') { updateRoom(dt); RP.render(ctx, devicePixelRatio || 1); }

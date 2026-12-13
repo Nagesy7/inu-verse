@@ -6,7 +6,7 @@ export const sourceLine = (v, { signedIn, address } = {}) => (v.wallet ? `Saved 
 export function pinsHtml(v, { wear = true } = {}) {
   return `<div class="grid pins">${v.pins.map((p) => `<div class="card pin ${p.got ? 'got' : 'locked'}"><img src="${pinUrl(p.tier, 3, !p.got)}" alt="" width="38" height="38"><b>${esc(p.name)}</b><small>${p.tier} days${p.got ? (p.deviceOnly ? ' · device-only' : ' · unlocked') : ''}</small>${wear && p.got ? `<button class="btn ${p.worn ? '' : 'alt'}" data-act="pin:${p.worn ? 'off' : p.tier}">${p.worn ? 'Take off' : 'Wear'}</button>` : ''}</div>`).join('')}</div>`;
 }
-export function streakHtml(s, opts = {}) { const v = LS.view(s);
+export function streakHtml(s, opts = {}) { const v = LS.view(s, opts.now);
   return `<div class="card streakcard" id="login-streak"><b>Login streak: ${v.count} day${v.count === 1 ? '' : 's'}</b>
     <small>${sourceLine(v, opts)}</small><small>Best ${v.best} · today ${v.doneToday ? 'counted ✓' : 'not counted yet'} · days run midnight to midnight Sydney time</small>
     <small>${v.pinsNeedWallet ? '<b>Pins count wallet-verified days only.</b> Device-only days keep your streak here but earn no pins and never carry over onto a wallet.' : v.next ? `Next pin at ${v.next} wallet-verified days (${v.next - v.verified} to go)` : 'Every streak pin unlocked'}</small>${v.wallet && v.verified < v.count ? `<small>${v.verified} of these ${v.count} days are wallet-verified. Carried-over days count toward your streak, not toward pins.</small>` : ''}${v.migrated ? `<small>Carried over from your earlier device streak: ${v.migrated.device} in-game days → ${v.migrated.granted} real days (the most possible since 15 Oct 2026).</small>` : ''}</div>

@@ -56,7 +56,7 @@ test('browser: compact emote button opens the wheel, laugh plays, spam is limite
     const ctx = await b.newContext({ viewport: vp, isMobile: true, hasTouch: true }), p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
     await p.route(/kibble-pay|_vercel/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
     await p.goto(srv.url + '?mp=off'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('inuverse.tour.v1', 'skipped:test'); }); await p.reload(); await p.waitForTimeout(700); await p.click('#start'); await p.waitForTimeout(1500);
-    const r = await p.evaluate(() => { const q = (id) => { const e = document.getElementById(id); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.x, r.y, r.width, r.height] : null; }; return { emo: q('btn-emo'), a: q('btn-a'), menu: q('menu-btn'), sound: q('btn-sound') }; });
+    const r = await p.evaluate(() => { const q = (id) => { const e = document.getElementById(id); if (!e) return null; const box = e.getBoundingClientRect(); if (box.width < 1 || getComputedStyle(e).display === 'none') return null; return [box.x, box.y, box.width, box.height]; }; return { emo: q('btn-emo'), a: q('joy2-a') || q('btn-a'), menu: q('menu-btn'), sound: q('btn-sound') }; });
     assert.ok(r.emo && r.emo[2] >= 44 && r.emo[3] >= 44, 'emote button visible + 44px'); for (const k of ['a', 'menu', 'sound']) if (r[k]) assert.ok(!overlaps(r.emo, r[k]), `btn-emo overlaps ${k} @${vp.width}`);
     assert.ok(r.emo[0] + r.emo[2] <= vp.width && r.emo[1] + r.emo[3] <= vp.height);
     await p.tap('#btn-emo'); await p.waitForTimeout(250); assert.ok(await p.evaluate(() => !document.getElementById('act-wheel').hidden), 'wheel open');
@@ -78,11 +78,12 @@ test('browser: compact emote button opens the wheel, laugh plays, spam is limite
         if (!ok) continue; __inu.state.player.x = s.x; __inu.state.player.y = s.y + 12; return s; } return null; });
     assert.ok(sp, 'a bench nobody will walk past for 20 s');
     await p.waitForFunction((id) => document.getElementById('prompt').dataset.target === 'seat:' + id && /Sit on the bench/.test(document.getElementById('prompt').textContent), sp.id, { timeout: 15000 });
-    await p.tap('#btn-a'); await p.waitForFunction(() => __inu.emo.act?.kind === 'sit', null, { timeout: 15000 }).catch(() => {});
+    const tapA = async () => { if (await p.locator('#btn-a').isVisible()) await p.tap('#btn-a'); else await p.tap('#joy2-a'); };
+    await tapA(); await p.waitForFunction(() => __inu.emo.act?.kind === 'sit', null, { timeout: 15000 }).catch(() => {});
     const st = await p.evaluate(() => ({ k: __inu.emo.act?.kind, spot: __inu.emo.act?.spot, x: __inu.state.player.x, y: __inu.state.player.y, pr: document.getElementById('prompt').textContent }));
     assert.equal(st.k, 'sit'); assert.equal(st.spot, sp.id); assert.equal(st.x, sp.x); assert.equal(st.y, sp.y);
     await p.waitForFunction(() => /Stand up/.test(document.getElementById('prompt').textContent), null, { timeout: 15000 }).catch(() => {}); assert.match(await p.evaluate(() => document.getElementById('prompt').textContent), /Stand up/);
-    await p.tap('#btn-a'); await p.waitForFunction(() => __inu.emo.act === null, null, { timeout: 15000 }).catch(() => {}); assert.equal(await p.evaluate(() => __inu.emo.act), null, 'A again stands up');
+    await tapA(); await p.waitForFunction(() => __inu.emo.act === null, null, { timeout: 15000 }).catch(() => {}); assert.equal(await p.evaluate(() => __inu.emo.act), null, 'A again stands up');
     await ctx.close(); } } finally { await b.close(); srv.close(); }
   assert.deepEqual(errs, []);
 });
