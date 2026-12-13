@@ -116,9 +116,17 @@ export const SCENE = Object.freeze({ name: 'Arcade Districts', kind: 'zone', leg
     { name: 'Groundskeeper Fern', coat: 'tan', x: 80, y: 15, wander: true, lines: ['Zoomie Goals is open on the pitch. Step through the Stadium door.', 'Mind the goal posts.'] },
     { name: 'Meadow Mae', coat: 'cream', x: 60, y: 16, wander: true, lines: ['FUD Swarm is open in the field. Hold the meadow.', 'The crops are just scenery. The door is the game.'] },
     { name: 'Token Tess', coat: 'cream', x: 14, y: 11, wander: true, lines: ['Eight cabinets on this row, all open!', 'Want a nameplate? Lease a plaque for Bones.'] },
-    { name: 'Pit Crew Rio', coat: 'red', x: 120, y: 18, wander: true, lines: ['Parkour Park and Race Park stay shut until a game is ready.', 'No door there yet.'] }] });
+    { name: 'Pit Crew Rio', coat: 'red', x: 120, y: 18, wander: true, lines: ['This end of the street stays shut until a game is ready.', 'No door here yet.'] }] });
 export const HUB_GATE = Object.freeze({ id: 'arcade', name: 'Arcade Districts gate', label: 'ARCADE', tx: 62, ty: 57, face: 'right', to: 'districts', at: 'hub', out: [61, 57, 'left'] });
 // fast travel: every district + town
 export const fastTravel = () => [...DISTRICTS.map((d) => ({ id: d.id, name: d.name, spawn: 'd-' + d.id, open: CABINETS.filter((c) => c.district === d.id && c.live).length, total: CABINETS.filter((c) => c.district === d.id).length })), { id: 'town', name: 'Town (Arcade hall)', spawn: null }];
 export const districtAt = (tx) => DISTRICTS.find((d) => tx >= d.x0 && tx <= d.x1) || DISTRICTS[0];
+/** Districts with a playable cabinet. Closed doors are not named in player-facing copy. */
+export function openDistrictNames() {
+  const ids = new Set(CABINETS.filter((c) => c.live).map((c) => c.district));
+  return DISTRICTS.filter((d) => ids.has(d.id)).map((d) => d.name);
+}
+export function openDistrictLearn() {
+  return `Gate east of the Arcade: ${openDistrictNames().join(', ')}. Walk into an open door to play. Fast travel at the kiosks. Just for fun — no Bones or $KIBBLE.`;
+}
 export const STAND = ST;

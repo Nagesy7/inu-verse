@@ -2,6 +2,7 @@
 // Rewards never fire on visit/open/tile alone — the place must be engaged (used) first, then acknowledged (Got it) or auto-claimed after an action task.
 // Per-place mascots appear once that place is onboarded. Cosmetics follow champion rules: inventory-only, never sold (OUTFITS.*.quest === true). Pure logic — no DOM.
 import { ensureWardrobe, earnBones } from './outfits.js';
+import { openDistrictLearn } from './districts.js';
 
 export const ONBOARD_KEY = 'inuverse.onboard.v1';
 export const ONBOARD_MARK = 'verse-onboard-v1';
@@ -29,7 +30,7 @@ export const PLACE_QUESTS = Object.freeze([
     mascot: { name: 'Arcade Aki', coat: 'tan', label: 'placeholder · Inu Art Studio' } },
   { id: 'shuttle', place: 'shuttle', title: 'Arcade Districts', bones: 20, cosmetic: null, need: 'use',
     task: 'Open Arcade Districts fast travel',
-    learn: 'Gate east of the Arcade: Arcade Row cabinets, The Arena, FUD Field, Stadium, Parkour Park and Race Park. Fast travel at kiosks. Just for fun — no Bones or $KIBBLE.',
+    learn: openDistrictLearn(),
     mascot: { name: 'District Dash', coat: 'gray', label: 'placeholder · Inu Art Studio' } },
   { id: 'rescue', place: 'rescue', title: 'Rescue Station', bones: 20, cosmetic: null, need: 'use',
     task: 'Open Inu Rescue from the Rescue Station door',

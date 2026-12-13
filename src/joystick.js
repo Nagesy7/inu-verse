@@ -18,8 +18,8 @@ export const joyPref = (state, ls = globalThis.localStorage, landscape = false) 
 };
 const CSS = `#joy2{display:none;position:fixed;inset:0;pointer-events:none;z-index:9}body.joy-on #joy2{display:block}body.joy-on #stick,body.joy-on #btn-a,body.joy-on #btn-b{display:none!important}
 body:not(.inworld) #joy2,body.drawer-open #joy2,body.building #joy2{display:none!important}
-#joy2-pad{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 6px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 22px);width:${JOY.R * 2}px;height:${JOY.R * 2}px;border-radius:50%;
- background:radial-gradient(circle,#24305c55 58%,#121a3677 60%);border:2px solid #d4a64099;pointer-events:auto;touch-action:none;opacity:.55;transition:opacity .15s}
+#joy2-pad{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 6px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 22px);width:${JOY.R * 2}px;height:${JOY.R * 2}px;border-radius:50%;overflow:hidden;
+ background:radial-gradient(circle,#24305c99 0 58%,transparent 64%);border:2px solid #d4a64099;pointer-events:auto;touch-action:none;opacity:.55;transition:opacity .15s}
 #joy2-pad.on{opacity:.9;border-color:#f2cc68}#joy2-knob{position:absolute;left:${JOY.R - 18}px;top:${JOY.R - 18}px;width:36px;height:36px;border-radius:50%;background:#d4a640cc;border:2px solid #141a2e;pointer-events:none}
 #joy2-btns{position:absolute;right:calc(max(10px,env(safe-area-inset-right)) + 6px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 22px);width:112px;height:92px;pointer-events:none}
 #joy2 .jb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #141a2e;font:inherit;font-size:16px;width:52px;height:52px;opacity:.6;color:#141a2e}
