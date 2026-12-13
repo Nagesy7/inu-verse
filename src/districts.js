@@ -27,10 +27,10 @@ export const CABINETS = Object.freeze([
   { id: 'bone-digger', district: 'arcade-row', name: null, live: true }, // working name pending Zachary
   { id: 'pips-big-bark', district: 'arcade-row', name: "Pip's Big Bark", live: true },
   { id: 'shiba-scuffle', district: 'arena', name: 'Shiba Scuffle', live: true }, // LIVE: inu-arcade.vercel.app/shiba-scuffle
-  { id: 'fud-swarm', district: 'fud-field', name: null, live: false },
-  { id: 'zoomie-goals', district: 'stadium', name: null, live: false },
-  { id: 'barkour', district: 'parkour', name: null, live: false },
-  { id: 'last-pup-standing', district: 'race-park', name: null, live: false },
+  { id: 'fud-swarm', district: 'fud-field', name: 'FUD Swarm', live: true },
+  { id: 'zoomie-goals', district: 'stadium', name: 'Zoomie Goals', live: true },
+  { id: 'barkour', district: 'parkour', name: null, live: false }, // no playable game in Inu Arcade yet: door stays hidden
+  { id: 'last-pup-standing', district: 'race-park', name: null, live: false }, // no playable game in Inu Arcade yet: door stays hidden
 ].map(Object.freeze));
 export const district = (id) => DISTRICTS.find((d) => d.id === id) || null;
 export const cabinet = (id) => CABINETS.find((c) => c.id === id) || null;
@@ -71,7 +71,11 @@ export const W = 132, H = 22, ROAD = 10, DOOR_Y = 8;
 const BOOTHS = CABINETS.filter((c) => c.district === 'arcade-row').map((c, i) => ({ kind: 'booth', id: c.id, x: 3 + i * 3 + Math.floor(i / 4), y: 4, w: 3, h: 4 }));
 const VENUES = [['arena', 'shiba-scuffle', 'arena', 34, 12], ['fud-field', 'fud-swarm', 'barn', 55, 12], ['stadium', 'zoomie-goals', 'stadium', 76, 14], ['parkour', 'barkour', 'tower', 97, 12], ['race-park', 'last-pup-standing', 'grandstand', 116, 12]]
   .map(([d, id, kind, x, w]) => ({ kind, id, district: d, x, y: 3, w, h: 5 }));
-export const STRUCTS = Object.freeze([...BOOTHS.map((b) => ({ ...b, district: 'arcade-row' })), ...VENUES, { kind: 'hallside', id: 'hallside', district: 'arcade-row', x: 1, y: 3, w: 2, h: 5 }].map((s) => Object.freeze({ ...s, door: s.id === 'hallside' ? null : [s.x + Math.floor(s.w / 2), s.y + s.h - 1] })));
+export const STRUCTS = Object.freeze([...BOOTHS.map((b) => ({ ...b, district: 'arcade-row' })), ...VENUES, { kind: 'hallside', id: 'hallside', district: 'arcade-row', x: 1, y: 3, w: 2, h: 5 }].map((s) => {
+  const cab = cabinet(s.id);
+  const showDoor = s.id !== 'hallside' && !!cab?.live;
+  return Object.freeze({ ...s, door: showDoor ? [s.x + Math.floor(s.w / 2), s.y + s.h - 1] : null });
+}));
 export const doorOf = (id) => STRUCTS.find((s) => s.id === id)?.door || null;
 const KIOSK_DX = 6; // fast-travel post on the south sidewalk, a few tiles into each district
 export const kioskOf = (d) => [d.x0 + KIOSK_DX - (d.id === 'arcade-row' ? 2 : 0), ROAD + 4];
@@ -105,13 +109,14 @@ function signLine(d) { const cabs = CABINETS.filter((c) => c.district === d.id),
   return `${d.name}. ${open ? `${open} cabinet${open > 1 ? 's' : ''} open` : 'Cabinets coming soon'}${open < cabs.length ? `, ${cabs.length - open} coming soon` : ''}. Fast travel posts are on the south sidewalk. Want a nameplate? Lease a plaque for Bones.`; }
 const spawns = { hub: [1, ROAD + 1, 'right'] };
 for (const d of DISTRICTS) { const [kx] = kioskOf(d); spawns['d-' + d.id] = [kx, ROAD + 1, 'down']; }
-for (const s of STRUCTS) if (s.door) spawns[spawnId(cabinet(s.id))] = [s.door[0], DOOR_Y, 'down'];
+for (const s of STRUCTS) { const cab = cabinet(s.id); if (!cab) continue; spawns[spawnId(cab)] = s.door ? [s.door[0], DOOR_Y, 'down'] : [s.x + Math.floor(s.w / 2), DOOR_Y, 'down']; }
 export const SCENE = Object.freeze({ name: 'Arcade Districts', kind: 'zone', legend: LEGEND, map: buildMap(), structs: STRUCTS, spawns, chunked: true, camDy: -56, camBand: [(ROAD + 3) * ST, (ROAD + 6) * ST], // camera looks a little north so storefronts stay in view on a phone
   exits: [{ tiles: [[0, ROAD], [0, ROAD + 1], [0, ROAD + 2]], face: 'left', to: 'hub', gate: 'arcade' }], spots: SPOTS,
   npcs: [{ name: 'Usher Ollie', coat: 'golden', x: 39, y: 15, wander: true, lines: ['The Arena doors are open: step right up!', 'Fast travel posts are on the south sidewalk.'] },
-    { name: 'Groundskeeper Fern', coat: 'tan', x: 80, y: 15, wander: true, lines: ['Pitch is freshly mowed. Games coming soon!', 'Mind the goal posts.'] },
+    { name: 'Groundskeeper Fern', coat: 'tan', x: 80, y: 15, wander: true, lines: ['Zoomie Goals is open on the pitch. Step through the Stadium door.', 'Mind the goal posts.'] },
+    { name: 'Meadow Mae', coat: 'cream', x: 60, y: 16, wander: true, lines: ['FUD Swarm is open in the field. Hold the meadow.', 'The crops are just scenery. The door is the game.'] },
     { name: 'Token Tess', coat: 'cream', x: 14, y: 11, wander: true, lines: ['Eight cabinets on this row, all open!', 'Want a nameplate? Lease a plaque for Bones.'] },
-    { name: 'Pit Crew Rio', coat: 'red', x: 120, y: 18, wander: true, lines: ['The race track opens soon.', 'Vroom vroom… one day.'] }] });
+    { name: 'Pit Crew Rio', coat: 'red', x: 120, y: 18, wander: true, lines: ['Parkour Park and Race Park stay shut until a game is ready.', 'No door there yet.'] }] });
 export const HUB_GATE = Object.freeze({ id: 'arcade', name: 'Arcade Districts gate', label: 'ARCADE', tx: 62, ty: 57, face: 'right', to: 'districts', at: 'hub', out: [61, 57, 'left'] });
 // fast travel: every district + town
 export const fastTravel = () => [...DISTRICTS.map((d) => ({ id: d.id, name: d.name, spawn: 'd-' + d.id, open: CABINETS.filter((c) => c.district === d.id && c.live).length, total: CABINETS.filter((c) => c.district === d.id).length })), { id: 'town', name: 'Town (Arcade hall)', spawn: null }];

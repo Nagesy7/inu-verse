@@ -15,12 +15,17 @@ test('frozen district + cabinet ids match the contract (§2.1), arcade-row has t
   for (const [d, ids] of Object.entries(want)) { assert.deepEqual(D.CABINETS.filter((c) => c.district === d).map((c) => c.id), ids, d); if (CONTRACT) for (const id of ids) assert.ok(CONTRACT.includes('`' + id + '`'), id); }
   assert.ok(Object.isFrozen(D.CABINETS) && Object.isFrozen(D.CABINETS[0]));
 });
-test('gates: the 8 arcade-row cabinets + Shiba Scuffle are open; the other four are coming soon with generic labels', () => {
-  assert.deepEqual(D.CABINETS.filter((c) => c.live).map((c) => c.id).sort(), ['bark-invaders', 'bone-breaker', 'bone-digger', 'kibble-chomp', 'paw-fu-tower', 'pips-big-bark', 'pup-crossing', 'shiba-scuffle', 'street-sniffer']);
-  for (const id of ['fud-swarm', 'zoomie-goals', 'barkour', 'last-pup-standing']) { const c = D.cabinet(id); assert.equal(c.live, false); assert.equal(D.doorUrl(c), null); assert.equal(D.gateText(c), 'COMING SOON'); assert.match(D.label(c), /Cabinet$/); }
+test('gates: Zoomie Goals and FUD Swarm are open; Parkour and Race Park doors stay hidden', () => {
+  assert.deepEqual(D.CABINETS.filter((c) => c.live).map((c) => c.id).sort(), ['bark-invaders', 'bone-breaker', 'bone-digger', 'fud-swarm', 'kibble-chomp', 'paw-fu-tower', 'pips-big-bark', 'pup-crossing', 'shiba-scuffle', 'street-sniffer', 'zoomie-goals']);
+  assert.equal(D.label(D.cabinet('zoomie-goals')), 'Zoomie Goals');
+  assert.equal(D.label(D.cabinet('fud-swarm')), 'FUD Swarm');
+  assert.ok(D.doorUrl(D.cabinet('zoomie-goals')).startsWith('https://inu-arcade.vercel.app/zoomie-goals?'));
+  assert.ok(D.doorUrl(D.cabinet('fud-swarm')).startsWith('https://inu-arcade.vercel.app/fud-swarm?'));
+  for (const id of ['barkour', 'last-pup-standing']) { const c = D.cabinet(id); assert.equal(c.live, false); assert.equal(D.doorUrl(c), null); assert.equal(D.gateText(c), 'COMING SOON'); assert.equal(D.doorOf(id), null); assert.ok(!D.SCENE.spots.some((s) => s.act?.opts?.id === id), id + ' door hidden'); }
   assert.equal(D.label(D.cabinet('shiba-scuffle')), 'Shiba Scuffle'); assert.equal(D.label(D.cabinet('street-sniffer')), 'Cabinet 5');
-  const S = SCENES.districts, data = JSON.stringify([S.name, S.spots.map((q) => [q.name, q.label, q.act.say]), S.npcs.map((q) => q.lines), D.CABINETS.map(D.label), D.DISTRICTS.map((d) => d.name)]); // working names stay off signage until named
-  for (const w of ['FUD Swarm', 'Zoomie Goals', 'Barkour', 'Last Pup Standing', 'Street Sniffer', 'Paw-Fu', 'Bone Digger']) assert.ok(!data.toLowerCase().includes(w.toLowerCase()), w);
+  const S = SCENES.districts, data = JSON.stringify([S.name, S.spots.map((q) => [q.name, q.label, q.act.say]), S.npcs.map((q) => q.lines), D.CABINETS.map(D.label), D.DISTRICTS.map((d) => d.name)]);
+  for (const w of ['Barkour', 'Last Pup Standing', 'Street Sniffer', 'Paw-Fu', 'Bone Digger']) assert.ok(!data.toLowerCase().includes(w.toLowerCase()), w);
+  assert.match(data, /Zoomie Goals/); assert.match(data, /FUD Swarm/);
 });
 test('door URL = contract §3.3/§3.4 exactly (Kibble Chomp example, Zoomie Goals example once live); hints only', () => {
   assert.equal(D.doorUrl(D.cabinet('kibble-chomp')), 'https://inu-arcade.vercel.app/kibble-chomp?from=verse&district=arcade-row&spawn=door-kibble-chomp&return=https%3A%2F%2Finu-verse-tawny.vercel.app%2F%3Fspawn%3Ddoor-kibble-chomp%26district%3Darcade-row');
@@ -54,7 +59,7 @@ test('framed messages: Arcade origin only; ready / exit (+close, +inu:back-to-ve
 });
 test('zone: doors in alcoves (walk in from the sidewalk), spots reachable, signage + fast travel posts per district, hub gate open', () => {
   const sc = scene('districts'); assert.equal(sc.w, D.W); assert.equal(sc.h, D.H); assert.ok(sc.map.every((r) => r.length === D.W));
-  const walk = walkInExits(sc); for (const c of D.CABINETS) { const [x, y] = D.doorOf(c.id); assert.ok(!solidAt(sc, x, y)); assert.ok(solidAt(sc, x - 1, y) && solidAt(sc, x + 1, y) && solidAt(sc, x, y - 1), c.id + ' alcove'); assert.ok(walk.some((e) => e.spot.act.opts?.id === c.id), c.id + ' walk-in');
+  const walk = walkInExits(sc); for (const c of D.CABINETS.filter((q) => q.live)) { const [x, y] = D.doorOf(c.id); assert.ok(!solidAt(sc, x, y)); assert.ok(solidAt(sc, x - 1, y) && solidAt(sc, x + 1, y) && solidAt(sc, x, y - 1), c.id + ' alcove'); assert.ok(walk.some((e) => e.spot.act.opts?.id === c.id), c.id + ' walk-in');
     assert.equal(nearestSpot(sc, (x + 0.5) * ST, (y + 0.5) * ST).act.opts.id, c.id); }
   for (const d of D.DISTRICTS) { assert.ok(sc.spots.some((s) => s.id === 'kiosk-' + d.id && s.act.panel === 'fasttravel')); assert.ok(sc.spots.some((s) => s.id === 'sign-' + d.id)); assert.equal(sc.at(d.x0 + 1, D.DOOR_Y + 1).prop, 'dsign'); assert.ok(sc.spawns['d-' + d.id]); }
   assert.deepEqual(D.fastTravel().map((f) => f.id), [...D.DISTRICTS.map((d) => d.id), 'town']); assert.equal(D.fastTravel()[1].open, 1);

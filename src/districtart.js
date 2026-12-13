@@ -65,14 +65,14 @@ function venue(c, s, w, h, o, night, v) { const cab = cabinet(s.id), top = o + 1
   R(c, 2, top, w - 4, h - (top - o), INK); R(c, 4, top + 2, w - 8, h - (top - o) - 2, v.wall); R(c, 4, top + 2, w - 8, 5, shade(v.wall, 1.2)); for (let i = 0; i < Math.floor(w / 40); i++) { const wx = 18 + i * 40; if (Math.abs(wx + 12 - w / 2) < 40) continue; R(c, wx, top + 30, 24, 28, INK); R(c, wx + 2, top + 32, 20, 24, night ? '#ffe9a0' : '#9fd6f0'); R(c, wx + 11, top + 32, 2, 24, INK); }
   // banner: district name, low on the facade right above the cabinet plaque so it stays in view under the top bar at zoom 2
   R(c, 4, top + 10, w - 8, 3, shade(v.wall, 0.8)); const bw = Math.min(w - 40, 150), by = o + h - 84; R(c, w / 2 - bw / 2 - 2, by, bw + 4, 18, INK); R(c, w / 2 - bw / 2, by + 2, bw, 14, GOLD); text(c, v.title, w / 2, by + 9.5, INK, 7);
-  const pl = label(cab).toUpperCase(), pw = Math.min(w - 20, Math.max(80, pl.length * 6 + 16)); R(c, w / 2 - pw / 2 - 2, o + h - 60, pw + 4, 16, INK); R(c, w / 2 - pw / 2, o + h - 58, pw, 12, cab.live ? '#2a8a4a' : '#5a5e6a'); text(c, cab.live ? pl : `${pl} - SOON`, w / 2, o + h - 52, CREAM, 5);
-  doorFace(c, s, Math.round(w / 2 - 12), o + h - 34, cab, night); R(c, 0, o + h - 2, w, 2, '#2a2e3a'); }
+  if (cab?.live) { const pl = label(cab).toUpperCase(), pw = Math.min(w - 20, Math.max(80, pl.length * 6 + 16)); R(c, w / 2 - pw / 2 - 2, o + h - 60, pw + 4, 16, INK); R(c, w / 2 - pw / 2, o + h - 58, pw, 12, '#2a8a4a'); text(c, pl, w / 2, o + h - 52, CREAM, 5); doorFace(c, s, Math.round(w / 2 - 12), o + h - 34, cab, night); }
+  R(c, 0, o + h - 2, w, 2, '#2a2e3a'); }
 // world-space rect of each storefront's title (venue banner / booth marquee): kept low on the facade (tests check zoom-2 view)
 export function titleRect(s) { const x = s.x * ST, y = s.y * ST, w = s.w * ST, h = s.h * ST; if (s.kind === 'booth') return { x, y: y + 50, w, h: 28 };
   if (BAKE[s.kind] && s.kind !== 'hallside') { const bw = Math.min(w - 40, 150); return { x: x + w / 2 - bw / 2 - 2, y: y + h - 84, w: bw + 4, h: 18 }; } return null; }
 // depth prop for one structure: blit the baked sprite; live doors get a soft blinking OPEN light, venue flags wave
 export function structProp(s, t, night, rm) { const x = s.x * ST, y = s.y * ST, cab = cabinet(s.id);
-  return { y: (s.y + s.h - 1) * ST + 2, d: (c) => { /* sorted at the alcove's top edge so a pup in the doorway draws in front */ c.drawImage(bake(s, night), x, y - PAD, s.w * ST, s.h * ST + PAD); if (!cab) return; const dx = (s.door[0]) * ST, dy = (s.y + s.h) * ST;
+  return { y: (s.y + s.h - 1) * ST + 2, d: (c) => { /* sorted at the alcove's top edge so a pup in the doorway draws in front */ c.drawImage(bake(s, night), x, y - PAD, s.w * ST, s.h * ST + PAD); if (!cab?.live || !s.door) return; const dx = (s.door[0]) * ST, dy = (s.y + s.h) * ST;
     if (cab.live) { const on = rm || Math.sin(t * 3 + s.x) > -0.3; R(c, dx + 4, dy - 44, 24, 8, INK); R(c, dx + 5, dy - 43, 22, 6, on ? '#5aff9a' : '#2a8a4a'); text(c, 'OPEN', dx + 16, dy - 39.5, INK, 4); }
     if (s.kind !== 'booth') { const fx = x + 10, w = rm ? 0 : Math.round(Math.sin(t * 4 + s.x) * 2); R(c, fx, y - 48, 2, 22, '#c8c8d2'); R(c, fx + 2, y - 48, 12, 7, district(s.district)?.col || GOLD); R(c, fx + 14, y - 47 + w, 2, 5, district(s.district)?.col || GOLD); } } }; }
 // hub signpost beside the Arcade hall pointing at the districts gate
