@@ -3,6 +3,7 @@ import { TILE, MAP_W, MAP_H, MAP, T, BUILDINGS, PLOTS, NPC_HOMES, CLUBHOUSE, MAL
 import { COATS, newGame, claimPlot, reconcilePlots, buyFurniture, placeFurniture, moveFurniture, storeFurniture, sellPlaced, sellFromInventory, upgrade, swapBonesToKibble, BONES_PER_KIBBLE } from './game.js';
 import { FURNITURE, WALLS, FLOORS, ROOM_W, ROOM_H, canPlace, itemAt, footprint } from './furniture.js';
 import { MENU, STATIONS, newShift, tickShift, addToTray, clearTray, serve, finishShift, SHIFT_LEN, startCook, clearTable, seatCustomer, takeOrder, NUM_TABLES, TABLES_START, cookAtStation, selectQueue, seatSelected } from './cafe.js';
+import { GB_PRESETS, noteDiner, hideItem, reportItem, panelHtml as hoodHtml, onPanelClick as hoodClick } from './neighbour.js';
 import { createToken, playerBuy, playerSell, simulateTick, seedTokens, holderCount, PLAYER, CREATE_FEE } from './launch.js';
 import { price, marketCap, progress, fmtPrice } from './curve.js';
 import { save, load } from './save.js';
@@ -1375,6 +1376,7 @@ function openPanel(kind, opts = {}) {
   if (kind === 'townlife' && NPCW) return renderTownLife(body, { tl: NPCW.row, id: opts.id, tab: opts.tab, greet: opts.greet, toast, reopen: (o) => openPanel('townlife', o) });
   if (kind === 'event') return renderEventPanel(body);
   if (kind === 'dquests') return renderQuestPanel(body);
+  if (kind === 'hood') return renderHood(body);
   if (kind === 'club-pups') return renderPups(clubCtx());
   if (kind === 'club-stamps') return renderStamps(clubCtx(), opts.page || 0);
   if (kind === 'club-party') return renderParty(clubCtx());
@@ -1537,7 +1539,7 @@ function renderFeatured(body, tries = 0) { if (panel?.kind !== 'featured') retur
     .finally(() => { if (FEAT.data || FEAT.error) { FEAT.loading = false; renderFeatured(body); } }); }
 globalThis.__featured = FEAT;
 function closePanel() { doorExit(doorSt, time); if (panel?.viaDoor) feel.fade(); const dg = $('#dialog'); if (dg) { dg.style.pointerEvents = ''; dg.style.visibility = ''; }
-  if (panel?.kind === 'cafe' && panel.shift && !panel.shift.settled && panel.shift.earned > 0) { finishShift(state, panel.shift); packAct('shift'); stamp('cafe-shift'); toast(`Shift ended early: +${panel.shift.paid} bones`, 'good'); onboardEngage('cafe', 'act'); hud(); persist(); }
+  if (panel?.kind === 'cafe' && panel.shift && !panel.shift.settled && panel.shift.earned > 0) { finishShift(state, panel.shift); noteDiner(state, panel.shift); packAct('shift'); stamp('cafe-shift'); toast(`Shift ended early: +${panel.shift.paid} bones`, 'good'); onboardEngage('cafe', 'act'); hud(); persist(); }
   if (panel?.kind === 'cafe') CP.shiftEnded();
   if (panel) uiClose(); panel = null; $('#panel').hidden = true;
 }
@@ -2025,7 +2027,7 @@ function cafeUi() {
   }
 
   if (s.over && !s.settled) {
-    const total = finishShift(state, s); packAct('shift'); stamp('cafe-shift'); onboardEngage('cafe', 'act'); hud(); persist();
+    const total = finishShift(state, s); noteDiner(state, s); packAct('shift'); stamp('cafe-shift'); onboardEngage('cafe', 'act'); hud(); persist();
     const sum = s.summary || {};
     $('#orders').innerHTML = `<div class="card" style="width:100%"><h3>Shift complete! ${'★'.repeat(sum.stars || 0) || ''}</h3>
       <p>Served ${sum.served || s.served} · walkouts ${sum.walkouts || s.failed} · cleared ${sum.cleared || s.cleared} · VIPs ${sum.vipServed || 0}</p>
@@ -2246,8 +2248,8 @@ async function publishHome(force) { clearTimeout(pubT); const pid = myHomePlot(s
   pubBusy = true; try { await HOME.publish(sh, state.player.name, layout); sh.pubKey = key; if (pid === KENNEL_ID) stamp('kennel-open'); sh.pubAt = Date.now(); save(state, localStorage); globalThis.__homePublished = (globalThis.__homePublished || 0) + 1; }
   catch (e) { if (e.status === 403) { delete state.homeShare; ensureShare(state); save(state, localStorage); } else if (e.status === 429) schedulePublish(); } finally { pubBusy = false; } }
 const gbWhen = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
-function gbList(book, own) { if (!book) return '<div class="small">Loading guestbook…</div>'; if (!book.length) return `<div class="small">${own ? 'No guestbook entries yet. Visitors can sign it from your home.' : 'No entries yet. Be the first to sign!'}</div>`;
-  return `<div class="gblist">${book.map((e) => `<div class="gbe"><b>${esc(e.name)}</b> <span class="small">${gbWhen(e.at)}</span>${own ? ` <button class="btn ghost gbdel" data-gbdel="${esc(e.i)}" title="Delete this entry">Delete</button>` : ''}<div>${esc(e.text)}</div></div>`).join('')}</div>`; }
+function gbList(book, own) { if (!book) return '<div class="small">Loading guestbook…</div>'; const hidden = new Set(state?.hood?.hidden || []); const rows = own ? book : book.filter((e) => !hidden.has(e.i)); if (!rows.length) return `<div class="small">${own ? 'No guestbook entries yet. Visitors can sign it from your home.' : 'No entries yet. Be the first to sign!'}</div>`;
+  return `<div class="gblist">${rows.map((e) => `<div class="gbe"><b>${esc(e.name)}</b> <span class="small">${gbWhen(e.at)}</span>${own ? ` <button class="btn ghost gbdel" data-gbdel="${esc(e.i)}" title="Delete this entry">Delete</button>` : ` <button class="btn ghost" style="min-height:44px" data-gbhide="${esc(e.i)}">Hide</button> <button class="btn ghost" style="min-height:44px" data-gbreport="${esc(e.i)}">Report</button>`}<div>${esc(e.text)}</div></div>`).join('')}</div>`; }
 async function loadOwnBook() { if (!state.homeShare?.pubKey) { build.book = []; return buildBar(); } try { const j = await HOME.book(state.homeShare); if (build && !build.readOnly) { build.book = j.book; buildBar(); $('#gbown')?.scrollIntoView({ block: 'nearest' }); } } catch { if (build) { build.book = []; buildBar(); } } }
 async function visitShared(id, name) { if (!validHomeId(id) || !(mode === 'world' || mode === 'room') || panel) return; let j;
   try { j = await HOME.get(id); } catch (e) { return toast(e.status === 404 ? `${name || 'That player'} hasn't opened their home to visitors yet.` : 'Could not reach that home right now.', 'bad'); }
@@ -2255,13 +2257,14 @@ async function visitShared(id, name) { if (!validHomeId(id) || !(mode === 'world
   if (mode === 'room') roomBuild = { id: RP.id, at: { x: RP.R.p.x, y: RP.R.p.y, face: player.face } };
   enterHomeWalk(id, true, { home, shared: { id, name: j.name || name || 'A pup', book: j.book || [] } }); stamp('visit-home'); }
 function sharedBuildBar(bb) { const sh = build.shared, h = build.home;
-  bb.innerHTML = `<div class="bb-col" style="flex:1"><h3>Visiting ${esc(sh.name)}'s home</h3><div class="small">${h.items.length} pieces of furniture. Sign the guestbook! Be kind: it's filtered like chat (no links, addresses or seed phrases).</div>
-   <div class="row gbsign"><input id="gbtext" maxlength="${GB.TEXT_MAX}" placeholder="Write in ${esc(sh.name)}'s guestbook…" autocomplete="off" enterkeyhint="send"><button class="btn alt" id="gbsign">Sign</button></div>
-   <div class="gb">${gbList(sh.book, false)}</div></div><div class="bb-col"><button class="btn" id="bexit">Leave</button></div>`;
-  $('#bexit').onclick = exitBuild; const inp = $('#gbtext'); inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('#gbsign').click(); };
-  $('#gbsign').onclick = async () => { const c = cleanEntry(state.player.name, inp.value); if (!c.ok) return toast(c.reason, 'bad'); const btn = $('#gbsign'); btn.disabled = true;
-    try { const r = await HOME.sign(sh.id, state.player.name, inp.value); if (build?.shared === sh) { sh.book = [r.entry, ...sh.book].slice(0, GB.MAX); toast(`Signed ${sh.name}'s guestbook`, 'good'); buildBar(); globalThis.__gbSigned = r.entry; stamp('guestbook'); } }
-    catch (e) { toast(e.message || 'Could not sign right now', 'bad'); if (build?.shared === sh) btn.disabled = false; } }; }
+  bb.innerHTML = `<div class="bb-col" style="flex:1"><h3>Visiting ${esc(sh.name)}'s home</h3><div class="small">${h.items.length} pieces of furniture. Preset lines only. Hide keeps a line off this device.</div>
+   <div class="row" style="flex-wrap:wrap;gap:8px">${GB_PRESETS.map((t) => `<button class="btn alt" style="min-height:44px" data-gbpreset="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <div class="gb">${gbList(sh.book, false)}</div></div><div class="bb-col"><button class="btn" id="bexit" style="min-height:44px">Leave</button></div>`;
+  $('#bexit').onclick = exitBuild;
+  bb.querySelectorAll('[data-gbpreset]').forEach((b) => b.onclick = async () => { const c = cleanEntry(state.player.name, b.dataset.gbpreset); if (!c.ok) return toast(c.reason, 'bad'); b.disabled = true;
+    try { const r = await HOME.sign(sh.id, state.player.name, c.text); if (build?.shared === sh) { sh.book = [r.entry, ...sh.book].slice(0, GB.MAX); toast(`Signed ${sh.name}'s guestbook`, 'good'); buildBar(); globalThis.__gbSigned = r.entry; stamp('guestbook'); } }
+    catch (e) { toast(e.message || 'Could not sign right now', 'bad'); if (build?.shared === sh) b.disabled = false; } });
+  bb.querySelectorAll('[data-gbhide],[data-gbreport]').forEach((b) => b.onclick = () => { const id = b.dataset.gbhide || b.dataset.gbreport; if (b.dataset.gbreport) reportItem(state, id); else hideItem(state, id); toast(b.dataset.gbreport ? 'Hidden on this device. No live report desk yet.' : 'Hidden on this device.', 'good'); persist(); buildBar(); }); }
 function roomCell(sx, sy) { const { cell, ox, oy } = roomGeom(); return { x: Math.floor((sx - ox) / cell), y: Math.floor((sy - oy) / cell) }; }
 function enterBuild(id, readOnly, opt = {}) {
   const pack = id === 'clubhouse';
@@ -2601,7 +2604,10 @@ function dqResults(res) { if (!res.length) return;
 function dqHint(q) { const near = { deliver: () => `Find ${q.to} around town and say hi`, find: () => `Look near ${DQ.FIND_SPOTS[q.spot]} for a sparkle`, fish: () => 'Fishing Pond, south of the park', visit: () => `Walk up to ${DQ.VISIT_PLACES[q.place]}`, greet: () => 'Walk up to any townsfolk and say hi (A)', event: () => `Today's ${EVX.ev.def.name}` }; return (near[q.kind] || (() => ''))(); }
 function renderQuestPanel(body) { const D = dqDay(); body.innerHTML = DQUI.panelHtml(state, D.day, D.list, { hint: dqHint });
   const xv = XF.view(state); if (xv.on) body.insertAdjacentHTML('beforeend', `<div class="dqp"><h3>Christmas</h3><p><small>Three free tasks, then a free hat set. No Bones, nothing to buy, no random prizes. It switches off after 26 Dec.</small></p>${xv.tasks.map((t) => `<div class="dqc${t.done ? ' ok' : ''}"><b>${t.text}</b> ${t.done ? '✓' : ''}</div>`).join('')}</div>`);
-  body.onclick = (e) => { const b = e.target.closest('[data-dq]'); if (!b) return; const [op, a] = b.dataset.dq.split(':'); if (op === 'track') { DQ.ensure(state, D.day).track = +a; blip(880); persist(); hud(); renderQuestPanel(body); } }; }
+  body.insertAdjacentHTML('beforeend', `<div class="dqp"><button class="btn alt" id="hood-open" style="min-height:44px">Neighbourhood</button></div>`);
+  body.onclick = (e) => { if (e.target.closest('#hood-open')) return openPanel('hood'); const b = e.target.closest('[data-dq]'); if (!b) return; const [op, a] = b.dataset.dq.split(':'); if (op === 'track') { DQ.ensure(state, D.day).track = +a; blip(880); persist(); hud(); renderQuestPanel(body); } };
+}
+function renderHood(body) { body.innerHTML = hoodHtml(state); body.onclick = (e) => { const b = e.target.closest('[data-hood]'); if (!b) return; const r = hoodClick(state, b.dataset.hood); if (r.note) toast(r.note, 'good'); persist(); renderHood(body); }; }
 globalThis.__quests = { DQ, day: () => dqDay(), note: (k, d) => dqNote(k, d) };
 if (!DEMO) FEEDUI.start(() => { if (!state || !document.body.classList.contains('inworld')) return null; if (mode === 'world') feedSpot = spotAt(Math.floor(state.player.x / 32), Math.floor(state.player.y / 32)) || feedSpot;
   GH.exclude(ghostSkip()); return { inWorld: true, name: state.player.name, coat: state.player.coat, area: feedSpot, guest: (() => { try { return localStorage.getItem('inuverse.mp.guest'); } catch { return null; } })() }; });
