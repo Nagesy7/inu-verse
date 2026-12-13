@@ -18,6 +18,11 @@ export const JOBS = {
 export const WORKER_JOB = { sweeper: 'sweeper', gardener: 'gardener', 'window cleaner': 'window', 'road crew': 'roadcrew', electrician: 'electrician', painter: 'painter', 'bin collector': 'bins', 'pond cleaner': 'pond', 'billboard repair': 'billboard' };
 export const RANKS = [['Trainee', 0], ['Apprentice', 300], ['Skilled', 900], ['Pro', 2000], ['Expert', 4000], ['Master', 7500], ['Legend', 12000]];
 export const FIRST_SHIFT_BONUS = 25;
+// Pace is skill only. It never enters payFor. Regular is the pace the games already used.
+export const SHIFT_PACE = Object.freeze({ apprentice: 0.82, regular: 1, pro: 1.25 });
+export const SHIFT_TIER_IDS = Object.freeze(['apprentice', 'regular', 'pro']);
+export const SHIFT_TIER_NAME = Object.freeze({ apprentice: 'Apprentice', regular: 'Regular', pro: 'Pro' });
+export const paceOf = (id) => SHIFT_PACE[id] || 1;
 export const comboBonus = (maxCombo) => Math.min(30, Math.floor(maxCombo / 5) * 3); // +3 per 5-streak, capped
 export function payFor(jobId, { score, maxCombo }, firstToday, traitMult = 1) { const J = JOBS[jobId]; const perf = Math.round(Math.min(J.cap, J.base + score * J.rate) * traitMult); const combo = comboBonus(maxCombo || 0), first = firstToday ? FIRST_SHIFT_BONUS : 0;
   return { perf, combo, first, total: score > 0 ? perf + combo + first : first ? Math.floor(first / 2) : 0 }; }

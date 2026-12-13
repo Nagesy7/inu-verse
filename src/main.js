@@ -1713,7 +1713,7 @@ function renderCafe() {
        </div>
      </section>
    </div>
-   <h3>Mini-game shifts</h3><p class="small">Skill pays: score, streak bonus and a daily first-shift bonus. No paid boosts.</p><div class="grid">${['cafe', 'delivery'].map((k) => { const J = ensureJobs(state)[k]; return `<div class="card"><b>${JOB_DEFS[k].name}</b><small>${rankOf(J.xp).title} · best ${J.best}</small><button class="btn green" data-job="${k}">Play</button></div>`; }).join('')}</div>
+   <h3>Mini-game shifts</h3><p class="small">Apprentice, Regular or Pro. The pay rate and the cap stay the same. A faster pace is only harder. Bones, not a wage.</p><div class="grid">${['cafe', 'delivery'].map((k) => { const J = ensureJobs(state)[k]; return `<div class="card"><b>${JOB_DEFS[k].name}</b><small>${rankOf(J.xp).title} · best ${J.best} · cap ${JOB_DEFS[k].cap} Bones</small><button class="btn green" data-job="${k}">Play</button></div>`; }).join('')}</div>
    <h3>Your job ranks</h3><table class="lb"><tr><th>Job</th><th>Rank</th><th>Best</th><th>Runs</th></tr>${Object.entries(ensureJobs(state)).map(([k, J]) => `<tr><td>${JOB_DEFS[k].name}</td><td>${rankOf(J.xp).title}</td><td>${J.best}</td><td>${J.runs}</td></tr>`).join('')}</table>`;
   body.querySelectorAll('[data-job]').forEach((b) => b.onclick = () => playJob(b.dataset.job));
   const stations = $('#cstations');
