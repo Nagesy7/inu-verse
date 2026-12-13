@@ -338,6 +338,7 @@ function titleScreen() {
     applyCreation(s, ch, { ensureFarm, ensureJobs, ensureRel: REL.ensureRel }); seedTokens(s, rng); startGame(s); saveProfile(s); toast(`Welcome to Inu Verse, ${s.player.name}! ${TRAITS[s.player.trait].name}: ${TRAITS[s.player.trait].desc}.`, 'good'); });
   const pv = $('#preview'), pc = pv.getContext('2d');
   const faces = ['down', 'right', 'up', 'left'];
+  let titleFit = -1;
   const loop = (t) => {
     if (mode !== 'title') return; if (globalThis.__titleFreeze != null) t = globalThis.__titleFreeze; pc.imageSmoothingEnabled = false; pc.clearRect(0, 0, pv.width, pv.height);
     const prof = profileOfChoices(creator.choices);
@@ -346,6 +347,7 @@ function titleScreen() {
       if (saved.player.look) drawProfileShiba(pc, x, 138, profileFromState(saved), { scale: 1.1, phase: t / 90, moving: true, face, shadow: false }); else drawShiba(pc, x, 140, { art: artKey(saved.player.coat, saved.wardrobe?.equipped), coat: saved.player.coat, outfit: saved.wardrobe?.equipped, scale: 2, phase: t / 90, moving: true, face, shadow: false });
       pc.font = '8px Silkscreen, monospace'; pc.textAlign = 'center'; pc.fillStyle = '#f2cc68'; pc.fillText(saved.player.name.toUpperCase(), x, 172); }
     else drawPreview(pc, prof, pv.width / 2, t, null);
+    if (((t / 200) | 0) !== titleFit) { titleFit = (t / 200) | 0; fitWallet(document, window); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
