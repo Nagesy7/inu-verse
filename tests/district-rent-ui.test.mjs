@@ -54,7 +54,9 @@ test('lease panel is Bones-only, lists 15/35/50/80 offers, never mentions paying
   const arena = UI.panelHtml(s, 'arena');
   assert.match(arena, /District Kiosk/);
   assert.match(arena, /50 Bones \/ day/);
-  const dark = UI.panelHtml(s, 'fud-field');
+  const field = UI.panelHtml(s, 'fud-field');
+  assert.match(field, /District Kiosk/);
+  const dark = UI.panelHtml(s, 'parkour');
   assert.match(dark, /No booth class is offered/);
 });
 

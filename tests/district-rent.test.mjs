@@ -16,7 +16,9 @@ test('districts: plaque/booth on arcade-row only; kiosk/banner only where a cabi
   for (const c of R.BOOTH_IDS) for (const d of R.BOOTHS[c].districts) assert.ok(D.DISTRICTS.some((x) => x.id === d), d);
   assert.ok(R.offered('row_plaque', 'arcade-row')); assert.ok(!R.offered('row_plaque', 'arena'));
   assert.ok(R.offered('district_kiosk', 'arena')); // Shiba Scuffle is live
-  assert.ok(!R.offered('district_kiosk', 'fud-field')); assert.ok(!R.offered('district_kiosk', 'arcade-row'));
+  assert.ok(R.offered('district_kiosk', 'fud-field')); assert.ok(R.offered('district_kiosk', 'stadium'));
+  assert.ok(!R.offered('district_kiosk', 'parkour')); assert.ok(!R.offered('district_kiosk', 'race-park'));
+  assert.ok(!R.offered('district_kiosk', 'arcade-row'));
   assert.ok(R.offered('district_venue_skin', 'arcade-row')); assert.ok(!R.offered('nope', 'arcade-row')); assert.ok(!R.offered('row_plaque', 'mars'));
 });
 test('lease: charges deposit, one active lease, refuses when short', () => {
