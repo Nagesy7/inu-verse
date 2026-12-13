@@ -85,7 +85,7 @@ export function bedLevels({ hour = 12, rain = 0, tx = NaN, ty = NaN, area = 'pla
 export const BEDS = ['birds', 'breeze', 'crickets', 'rain', 'murmur', 'fountain'];
 // settings (persisted): one mute + separate music / ambience / effects volumes
 export const SETTINGS_KEY = 'inuverse.audio.v1';
-export const DEFAULTS = Object.freeze({ muted: false, music: 0.7, amb: 0.8, sfx: 0.9 });
+export const DEFAULTS = Object.freeze({ muted: false, music: 0.22, amb: 0.18, sfx: 0.28 });
 const vol = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(1, Math.max(0, +v)) : d);
 export function loadSettings(store = globalThis.localStorage) {
   let raw = null; try { raw = JSON.parse(store?.getItem(SETTINGS_KEY) || 'null'); } catch { raw = null; }

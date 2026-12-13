@@ -3,11 +3,12 @@
 // Starts only on a user gesture; one AudioContext; suspended while the tab is hidden. Notes are scheduled on the audio clock
 // from a 200 ms timer (never per frame); beds are 1 looping noise source + filters + 3 LFOs, so the node count stays tiny.
 import * as SS from './soundscape.js';
+import { setFor } from './soundsets.js';
 let ac = null, out = null, master = null, ambBus = null, musicBus = null, nbuf = null, loopTimer = null;
 const ST = SS.loadSettings(); let muted = ST.muted, musicOn = true;
 export const isMuted = () => muted;
 export const audioSettings = () => ({ ...ST, muted });
-const OUT_VOL = 0.5;
+const OUT_VOL = 0.28;
 const nowX = () => (globalThis.performance?.now?.() ?? Date.now()) / 1000; // crossfade clock (exists before the AudioContext does)
 const XF = SS.makeXfade(), TN = {}, TSTEP = {}, BED = {}, BEDL = SS.bedLevels({ hour: 12 }), LV = {};
 for (const k of SS.BEDS) BEDL[k] = 0;
@@ -106,7 +107,9 @@ function schedule() {
 export function audioDebug() { const nx = nowX(); SS.xfadeLevels(XF, nx, LV); const live = SS.TRACK_IDS.filter((id) => id === XF.cur || LV[id] > 0.002);
   return { ctx: ac ? ac.state : 'waiting for tap', area: SCN.area, track: XF.cur, name: XF.cur ? SS.TRACKS[XF.cur].name : '', pending: XF.pend, live: live.map((id) => [id, +LV[id].toFixed(2)]),
     beds: SS.BEDS.filter((k) => BEDL[k] > 0.02).map((k) => [k, +BEDL[k].toFixed(2)]), hour: +(+SCN.hour).toFixed(1), indoor: SCN.indoor, low: SCN.low, muted, music: ST.music, amb: ST.amb, sfx: ST.sfx, musicOn }; }
-export function footstep() { if (!ac || muted || !gate('step', 0.12, 0.05)) return; noise(ac.currentTime, 0.04, 0.03, 1500); }
+export function footstep(area = 'plaza') { if (!ac || muted || !gate('step', 0.12, 0.05)) return; const s = setFor(area); noise(ac.currentTime, 0.04, s.stepVol, s.stepHp); }
+export function doorChime(area = 'plaza') { if (!ac || muted || !gate('door', 0.35, 0.28)) return; const s = setFor(area), t = ac.currentTime; s.door.forEach((f, i) => tone(f, t + i * 0.07, 0.16, 0.025, 'triangle', master)); }
+export function coinPop() { if (!ac || muted || !gate('coin', 0.08, 0.18)) return; const t = ac.currentTime; tone(988, t, 0.07, 0.028, 'square', master); tone(1318, t + 0.05, 0.1, 0.022, 'square', master); }
 export function chirp() { if (!ac || muted || !gate('chirp', 0.6, 0.3)) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { const o = tone(2400 + Math.random() * 800, t + i * 0.09, 0.07, 0.015, 'sine', master); o.frequency.exponentialRampToValueAtTime(3600, t + i * 0.09 + 0.06); } }
 export function bork() { if (!ac || muted || !gate('bork', 0.15, 0.25)) return; const t = ac.currentTime; const o = tone(320, t, 0.22, 0.12, 'sawtooth', master); o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.2); noise(t, 0.08, 0.05, 800); }
 export function blip(f = 880) { if (!ac || muted || !gate('blip', 0.04, 0.12)) return; tone(f, ac.currentTime, 0.12, 0.04, 'square', master); }
