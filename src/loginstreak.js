@@ -39,7 +39,7 @@ function walletOnlyPins(L) {
   if (L.pinRule === 'wallet') return L;
   L.devicePins = L.source === 'device' ? merge(L.unlocked, []) : []; L.unlocked = []; L.pinRule = 'wallet'; return L;
 }
-const step = (L, today) => { if (L.last === today) return false; const gap = L.last ? dayNum(today) - dayNum(L.last) : 99; L.count = gap === 1 ? L.count + 1 : 1; L.best = Math.max(L.best, L.count); L.last = today; return true; };
+const step = (L, today) => { if (L.last === today) return false; const gap = L.last ? dayNum(today) - dayNum(L.last) : 99; if (!L.last || gap === 1) L.count = (L.count || 0) + 1; L.best = Math.max(L.best || 0, L.count); L.last = today; return true; };
 const merge = (a, b) => [...new Set([...(a || []), ...(b || [])])].filter((m) => MILESTONES.includes(m)).sort((x, y) => x - y);
 
 /** Device-only check-in (no wallet): once per Sydney day on this device's clock. Counts the device-only streak; never unlocks pins. */

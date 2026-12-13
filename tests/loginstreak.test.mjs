@@ -11,11 +11,11 @@ test('migration: the old device streak carries over, capped at real Sydney days 
   const none = {}; LS.ensureStreak(none, at('2026-10-19T02:00:00Z')); assert.equal(none.loginStreak.count, 0); assert.equal(none.loginStreak.migrated, null);
   assert.equal(LS.ensureStreak(s).count, 3, 'migration runs once');
 });
-test('device-only: one count per Sydney day, consecutive days add, a gap restarts, no pins from device-only days', () => {
+test('device-only: one count per Sydney day, consecutive days add, a gap keeps the count, no pins from device-only days', () => {
   const s = {}; let t = at('2026-11-01T01:00:00Z');
   assert.equal(LS.deviceCheckIn(s, t).counted, true); assert.equal(LS.deviceCheckIn(s, t + 3600e3 * 8).counted, false);
   let r; for (let d = 1; d < 7; d++) r = LS.deviceCheckIn(s, t + d * D); assert.equal(s.loginStreak.count, 7); assert.deepEqual(r.newPins, [], 'device-only days earn no pins');
-  LS.deviceCheckIn(s, t + 9 * D); assert.equal(s.loginStreak.count, 1); assert.equal(s.loginStreak.best, 7); assert.deepEqual(s.loginStreak.unlocked, []); assert.deepEqual(s.loginStreak.devicePins, []);
+  LS.deviceCheckIn(s, t + 9 * D); assert.equal(s.loginStreak.count, 7, 'a missed day does not wipe the streak'); assert.equal(s.loginStreak.best, 7); assert.deepEqual(s.loginStreak.unlocked, []); assert.deepEqual(s.loginStreak.devicePins, []);
   const v = LS.view(s, t + 9 * D); assert.equal(v.label, 'device-only'); assert.equal(v.wallet, false); assert.equal(v.next, null); assert.equal(v.pinsNeedWallet, true);
   assert.match(LSUI.streakHtml(s), /wallet-verified days only/);
   assert.match(LSUI.streakHtml(s), /Device-only/); assert.match(LSUI.chipHtml(s), /device/);
