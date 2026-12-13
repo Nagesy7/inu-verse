@@ -30,12 +30,12 @@ export function findSlot(view, pill, blocks) {
   return null;
 }
 
-const BLOCKS = 'button, .tb, .chip, #joy2-pad, #stick, #map-peek, #land-chat, #qchat, #mp-chip';
+const BLOCKS = 'button, .tb, .chip, h1, #preview, #joy2-pad, #stick, #map-peek, #land-chat, #qchat, #mp-chip';
 
 export function fitWallet(doc = document, win = doc.defaultView || globalThis) {
   const pill = doc.getElementById?.('inu-wallet');
   const body = doc.body;
-  if (!pill || !body?.classList.contains('inworld')) return null;
+  if (!pill || !body) return null;
   const pr = pill.getBoundingClientRect();
   const pw = Math.max(44, Math.round(pr.width || pill.offsetWidth || 140));
   const ph = Math.max(44, Math.round(pr.height || pill.offsetHeight || 44));

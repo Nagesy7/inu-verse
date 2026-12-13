@@ -969,7 +969,7 @@ body.ctrl-lock #stick,body.ctrl-lock #btn-a,body.ctrl-lock #btn-emo{opacity:.45}
  body.short.landscape #title .title-card>.row, #title .title-card>.row{grid-column:2;grid-row:2}
  body.short.landscape #title .title-card>.small, #title .title-card>.small{grid-column:2;grid-row:3;margin:0}
  #title .title-card>.title-links{display:none}
- body.short.landscape:not(.inworld) #inu-wallet{top:max(6px,env(safe-area-inset-top))!important;bottom:auto!important;left:auto!important;right:max(8px,env(safe-area-inset-right))!important;transform:none!important}
+ body.short.landscape:not(.inworld) #inu-wallet{top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;left:max(8px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important}
  body.inworld #hud{gap:4px!important;top:max(4px,env(safe-area-inset-top))!important;flex-wrap:nowrap!important;max-height:48px}
  body.inworld #bones-chip{padding:0 8px!important}
  body.inworld #bones-chip small{display:none!important}
